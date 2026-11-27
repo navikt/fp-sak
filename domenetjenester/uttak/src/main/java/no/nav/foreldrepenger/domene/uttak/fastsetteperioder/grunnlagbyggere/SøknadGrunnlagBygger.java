@@ -72,7 +72,7 @@ public class SøknadGrunnlagBygger {
         if (oppgittPeriode.isUtsettelse()) {
             periode = byggUtsettelseperiode(oppgittPeriode);
         } else if (oppgittPeriode.isOverføring()) {
-            periode = byggOverføringPeriode(oppgittPeriode, stønadskontotype);
+            periode = byggOverføringPeriode(oppgittPeriode, stønadskontotype, aktiviteter);
         } else if (oppgittPeriode.isOpphold()) {
             periode = byggTilOppholdPeriode(oppgittPeriode);
         } else if (stønadskontotype != null) {
@@ -153,8 +153,21 @@ public class SøknadGrunnlagBygger {
             .collect(Collectors.toSet());
     }
 
-    private static OppgittPeriode byggOverføringPeriode(OppgittPeriodeEntitet oppgittPeriode, Stønadskontotype stønadskontotype) {
-        var overføringÅrsak = UttakEnumMapper.map((OverføringÅrsak) oppgittPeriode.getÅrsak());
+    private static OppgittPeriode byggOverføringPeriode(OppgittPeriodeEntitet oppgittPeriode,
+                                                        Stønadskontotype stønadskontotype,
+                                                        Set<AktivitetIdentifikator> aktiviteter) {
+        var årsak = (OverføringÅrsak) oppgittPeriode.getÅrsak();
+        var overføringÅrsak = UttakEnumMapper.map(årsak);
+
+        if (oppgittPeriode.isGradert() && årsak.kanGraderes()) {
+            var gradertAktivitet = finnGraderteAktiviteter(oppgittPeriode, aktiviteter);
+            if (gradertAktivitet.isEmpty()) {
+                throw new IllegalStateException("Forventer minst en gradert aktivitet ved gradering i søknadsperioden");
+            }
+            return OppgittPeriode.forGradertOverføring(stønadskontotype, oppgittPeriode.getFom(), oppgittPeriode.getTom(), overføringÅrsak,
+                oppgittPeriode.getArbeidsprosent(), gradertAktivitet, oppgittPeriode.getMottattDato(), tidligstMottattDato(oppgittPeriode),
+                UttakEnumMapper.map(oppgittPeriode.getDokumentasjonVurdering()));
+        }
 
         return OppgittPeriode.forOverføring(stønadskontotype, oppgittPeriode.getFom(), oppgittPeriode.getTom(), overføringÅrsak,
             oppgittPeriode.getMottattDato(), tidligstMottattDato(oppgittPeriode), UttakEnumMapper.map(oppgittPeriode.getDokumentasjonVurdering()));
