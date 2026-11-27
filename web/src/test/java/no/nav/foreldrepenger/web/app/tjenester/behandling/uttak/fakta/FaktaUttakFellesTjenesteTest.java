@@ -29,6 +29,7 @@ import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.Avklart
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.MorsAktivitet;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.DokumentasjonVurdering;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.FordelingPeriodeKilde;
+import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.GraderingAktivitetType;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.OppgittFordelingEntitet;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.OppgittPeriodeBuilder;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.UttakPeriodeType;
@@ -48,8 +49,10 @@ import no.nav.foreldrepenger.behandlingslager.uttak.fp.UttakResultatPeriodeAktiv
 import no.nav.foreldrepenger.behandlingslager.uttak.fp.UttakResultatPeriodeEntitet;
 import no.nav.foreldrepenger.behandlingslager.uttak.fp.UttakResultatPeriodeSøknadEntitet;
 import no.nav.foreldrepenger.behandlingslager.uttak.fp.UttakResultatPerioderEntitet;
+import no.nav.foreldrepenger.behandlingslager.virksomhet.Arbeidsgiver;
 import no.nav.foreldrepenger.dbstoette.CdiDbAwareTest;
 import no.nav.foreldrepenger.domene.ytelsefordeling.YtelseFordelingTjeneste;
+import no.nav.foreldrepenger.web.app.tjenester.behandling.uttak.dto.ArbeidsforholdDto;
 
 @CdiDbAwareTest
 class FaktaUttakFellesTjenesteTest {
@@ -335,6 +338,46 @@ class FaktaUttakFellesTjenesteTest {
 
         var lagretPerioder = ytelseFordelingTjeneste.hentAggregat(behandling.getId()).getGjeldendeFordeling().getPerioder();
         assertThat(lagretPerioder).hasSize(2);
+    }
+
+    @Test
+    void skal_lagre_gradering_på_overføring_ved_sykdom() {
+        var behandling = lagBehandlingForGradertOverføring();
+        var fom = LocalDate.now();
+        var overføringDto = new FaktaUttakPeriodeDto(fom, fom.plusWeeks(2), FEDREKVOTE, null, OverføringÅrsak.SYKDOM_ANNEN_FORELDER, null,
+            BigDecimal.valueOf(40), ArbeidsforholdDto.ordinært("000000000"), null, false, null, SAKSBEHANDLER, null);
+
+        kjørOppdaterer(behandling, List.of(overføringDto));
+
+        var lagretPeriode = ytelseFordelingTjeneste.hentAggregat(behandling.getId()).getGjeldendeFordeling().getPerioder().getFirst();
+        assertThat(lagretPeriode.getÅrsak()).isEqualTo(OverføringÅrsak.SYKDOM_ANNEN_FORELDER);
+        assertThat(lagretPeriode.getArbeidsprosent()).isEqualByComparingTo(BigDecimal.valueOf(40));
+        assertThat(lagretPeriode.getGraderingAktivitetType()).isEqualTo(GraderingAktivitetType.ARBEID);
+        assertThat(lagretPeriode.getArbeidsgiver()).isEqualTo(Arbeidsgiver.virksomhet("000000000"));
+        assertThat(lagretPeriode.isGradert()).isTrue();
+    }
+
+    @Test
+    void gir_exception_ved_gradering_på_overføring_pga_ikke_rett() {
+        var behandling = lagBehandlingForGradertOverføring();
+        var fom = LocalDate.now();
+        var overføringDto = new FaktaUttakPeriodeDto(fom, fom.plusWeeks(2), FEDREKVOTE, null, OverføringÅrsak.IKKE_RETT_ANNEN_FORELDER, null,
+            BigDecimal.valueOf(40), ArbeidsforholdDto.ordinært("000000000"), null, false, null, SAKSBEHANDLER, null);
+        var perioder = List.of(overføringDto);
+
+        assertThatThrownBy(() -> kjørOppdaterer(behandling, perioder)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private Behandling lagBehandlingForGradertOverføring() {
+        var fom = LocalDate.now();
+        return ScenarioMorSøkerForeldrepenger.forFødsel()
+            .medFordeling(new OppgittFordelingEntitet(List.of(OppgittPeriodeBuilder.ny()
+                .medPeriodeType(MØDREKVOTE)
+                .medPeriodeKilde(SØKNAD)
+                .medPeriode(fom, fom.plusWeeks(5))
+                .build()), true))
+            .medFødselAdopsjonsdato(fom)
+            .lagre(repositoryProvider);
     }
 
     private static FaktaUttakPeriodeDto mødrekvote(LocalDate fom, LocalDate tom, FordelingPeriodeKilde kilde) {

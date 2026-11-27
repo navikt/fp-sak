@@ -22,6 +22,7 @@ import static no.nav.foreldrepenger.web.app.tjenester.registrering.SøknadMapper
 import static no.nav.foreldrepenger.web.app.tjenester.registrering.SøknadMapperUtil.opprettUtsettelseDto;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
@@ -56,6 +57,7 @@ import no.nav.foreldrepenger.behandlingslager.behandling.repository.BehandlingRe
 import no.nav.foreldrepenger.behandlingslager.behandling.søknad.ForeldreType;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.OppgittPeriodeEntitet;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.årsak.OppholdÅrsak;
+import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.årsak.OverføringÅrsak;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.årsak.UtsettelseÅrsak;
 import no.nav.foreldrepenger.behandlingslager.fagsak.Fagsak;
 import no.nav.foreldrepenger.behandlingslager.fagsak.FagsakYtelseType;
@@ -149,6 +151,37 @@ class SøknadMapperTest {
         var overfoeringsperiode = YtelseSøknadMapper.mapOverføringsperiode(overføringsperiode, ForeldreType.FAR);
         assertThat(overfoeringsperiode).isNotNull();
         assertThat(overfoeringsperiode.getAarsak().getKode()).isEqualTo(INSTITUSJONSOPPHOLD_ANNEN_FORELDER.getKode());
+        assertThat(overfoeringsperiode.getGradering()).isNull();
+    }
+
+    @Test
+    void test_mapGradertOverfoeringsperiode() {
+        var overføringsperiode = new OverføringsperiodeDto();
+        overføringsperiode.setOverforingArsak(INSTITUSJONSOPPHOLD_ANNEN_FORELDER);
+        overføringsperiode.setSkalGraderes(true);
+        overføringsperiode.setProsentandelArbeid(BigDecimal.valueOf(40));
+        overføringsperiode.setErArbeidstaker(true);
+        overføringsperiode.setArbeidsgiverIdentifikator(KUNSTIG_ORG);
+
+        var overfoeringsperiode = YtelseSøknadMapper.mapOverføringsperiode(overføringsperiode, ForeldreType.FAR);
+
+        var gradering = overfoeringsperiode.getGradering();
+        assertThat(gradering).isNotNull();
+        assertThat(gradering.getArbeidtidProsent()).isEqualTo(40.0);
+        assertThat(gradering.isErArbeidstaker()).isTrue();
+        assertThat(gradering.getArbeidsgiver().getIdentifikator()).isEqualTo(KUNSTIG_ORG);
+    }
+
+    @Test
+    void test_mapGradertOverfoeringsperiode_feiler_ved_ikke_rett() {
+        var overføringsperiode = new OverføringsperiodeDto();
+        overføringsperiode.setOverforingArsak(OverføringÅrsak.IKKE_RETT_ANNEN_FORELDER);
+        overføringsperiode.setSkalGraderes(true);
+        overføringsperiode.setProsentandelArbeid(BigDecimal.valueOf(40));
+        overføringsperiode.setErArbeidstaker(true);
+
+        assertThatThrownBy(() -> YtelseSøknadMapper.mapOverføringsperiode(overføringsperiode, ForeldreType.FAR))
+            .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

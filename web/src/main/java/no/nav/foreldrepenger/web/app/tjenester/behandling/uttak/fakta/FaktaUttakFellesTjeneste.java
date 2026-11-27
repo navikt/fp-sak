@@ -196,15 +196,25 @@ class FaktaUttakFellesTjeneste {
                 .medPeriodeType(null);
         } else if (dto.overføringÅrsak() != null) {
             builder = builder.medÅrsak(dto.overføringÅrsak());
+            if (erGradering(dto)) {
+                if (!dto.overføringÅrsak().kanGraderes()) {
+                    throw new IllegalArgumentException("Gradering av overført kvote krever overføring pga sykdom eller innleggelse");
+                }
+                builder = medGradering(builder, dto);
+            }
         } else if (dto.oppholdÅrsak() != null) {
             builder = builder.medÅrsak(dto.oppholdÅrsak());
             builder = builder.medPeriodeType(UttakPeriodeType.UDEFINERT);
         } else if (erGradering(dto)) {
-            builder = builder.medArbeidsgiver(mapArbeidsgiver(dto.arbeidsforhold()))
-                .medGraderingAktivitetType(mapAktivitetType(dto.arbeidsforhold()))
-                .medArbeidsprosent(dto.arbeidstidsprosent());
+            builder = medGradering(builder, dto);
         }
         return builder.build();
+    }
+
+    private static OppgittPeriodeBuilder medGradering(OppgittPeriodeBuilder builder, FaktaUttakPeriodeDto dto) {
+        return builder.medArbeidsgiver(mapArbeidsgiver(dto.arbeidsforhold()))
+            .medGraderingAktivitetType(mapAktivitetType(dto.arbeidsforhold()))
+            .medArbeidsprosent(dto.arbeidstidsprosent());
     }
 
     private static boolean erGradering(FaktaUttakPeriodeDto dto) {
