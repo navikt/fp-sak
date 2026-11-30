@@ -22,6 +22,7 @@ import no.nav.foreldrepenger.kalkulus.kontrakt.request.håndtering.foreslå.Fast
 import no.nav.foreldrepenger.kalkulus.kontrakt.request.håndtering.foreslå.FastsettBeregningsgrunnlagSNNyIArbeidslivetHåndteringDto;
 import no.nav.foreldrepenger.kalkulus.kontrakt.request.håndtering.foreslå.VurderVarigEndringEllerNyoppstartetSNHåndteringDto;
 import no.nav.foreldrepenger.kalkulus.kontrakt.request.håndtering.overstyring.OverstyrBeregningsgrunnlagHåndteringDto;
+import no.nav.foreldrepenger.kalkulus.kontrakt.request.håndtering.overstyring.OverstyrRefusjonHåndteringDto;
 
 public class KalkulusAksjonspunktMapper {
 
@@ -84,9 +85,9 @@ public class KalkulusAksjonspunktMapper {
             return mappetDto;
         }
         if (dto instanceof OverstyrRefusjonDto overstyrRefusjonDto) {
-            var mappetDto;
-            mappetDto.setBegrunnelse(dto.getBegrunnelse());
-            return mappetDto;
+            var overstyrRefusjonHåndteringDto = new OverstyrRefusjonHåndteringDto(overstyrRefusjonDto.getOverstyrteAndeler());
+            overstyrRefusjonHåndteringDto.setBegrunnelse(dto.getBegrunnelse());
+            return overstyrRefusjonHåndteringDto;
         }
         throw new IllegalStateException("Overstyring er ikke mappet i kalkulus");
     }
