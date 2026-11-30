@@ -1,0 +1,68 @@
+package no.nav.foreldrepenger.domene.aksjonspunkt;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import no.nav.folketrygdloven.kalkulus.kodeverk.RefusjonUtfallÅrsak;
+import no.nav.foreldrepenger.behandlingslager.virksomhet.Arbeidsgiver;
+import no.nav.foreldrepenger.domene.typer.AktørId;
+import no.nav.foreldrepenger.domene.typer.InternArbeidsforholdRef;
+import no.nav.foreldrepenger.kalkulus.kontrakt.response.håndtering.Endringer;
+import no.nav.foreldrepenger.kalkulus.kontrakt.response.håndtering.OppdateringRespons;
+import no.nav.foreldrepenger.kalkulus.kontrakt.response.håndtering.OverstyrtRefusjonEndringDto;
+import no.nav.foreldrepenger.kalkulus.kontrakt.response.håndtering.RefusjonOverstyrtAndelEndringDto;
+
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class MapEndringsresultatTest {
+
+    @Test
+    void skal_mappe_overstyrt_refusjon_endring() {
+        var arbeidsforholdId = "7e4f9bd9-41aa-4ca0-851a-254b4d83bbd7";
+        var refusjonUtfallÅrsak = RefusjonUtfallÅrsak.IKKE_INNENFOR_FRIST;
+        var refusjonForVirksomhet = new RefusjonOverstyrtAndelEndringDto(
+            "999999999",
+            arbeidsforholdId,
+            List.of(new RefusjonOverstyrtAndelEndringDto.RefusjonOverstyrtPeriodeDto(
+                "2026-01-01", "2026-06-30", new BigDecimal("12500.50"), refusjonUtfallÅrsak)));
+        var refusjonForPerson = new RefusjonOverstyrtAndelEndringDto(
+            "1234567890123",
+            null,
+            List.of(new RefusjonOverstyrtAndelEndringDto.RefusjonOverstyrtPeriodeDto(
+                "2026-07-01", "2026-12-31", new BigDecimal("9500.25"), RefusjonUtfallÅrsak.UTMELDT)));
+        var respons = new OppdateringRespons(
+            Endringer.ny().medOverstyrtRefusjonEndringDto(
+                new OverstyrtRefusjonEndringDto(List.of(refusjonForVirksomhet, refusjonForPerson))).build(),
+            UUID.randomUUID());
+
+        var resultat = MapEndringsresultat.mapFraOppdateringRespons(respons);
+
+        assertThat(resultat.getOverstyrtRefusjonEndring()).contains(
+            new OverstyrtRefusjonEndring(List.of(
+                new OverstyrtRefusjonEndring.RefusjonOverstyrtAndelEndring(
+                    Arbeidsgiver.virksomhet("999999999"),
+                    InternArbeidsforholdRef.ref(arbeidsforholdId),
+                    List.of(new OverstyrtRefusjonEndring.RefusjonOverstyrtPeriode(
+                        LocalDate.parse("2026-01-01"), LocalDate.parse("2026-06-30"),
+                        new BigDecimal("12500.50"), refusjonUtfallÅrsak))),
+                new OverstyrtRefusjonEndring.RefusjonOverstyrtAndelEndring(
+                    Arbeidsgiver.person(new AktørId("1234567890123")),
+                    InternArbeidsforholdRef.nullRef(),
+                    List.of(new OverstyrtRefusjonEndring.RefusjonOverstyrtPeriode(
+                        LocalDate.parse("2026-07-01"), LocalDate.parse("2026-12-31"),
+                        new BigDecimal("9500.25"), RefusjonUtfallÅrsak.UTMELDT))))));
+    }
+
+    @Test
+    void skal_returnere_tom_overstyrt_refusjon_endring_når_responsen_ikke_inneholder_endring() {
+        var respons = new OppdateringRespons(Endringer.ny().build(), UUID.randomUUID());
+
+        var resultat = MapEndringsresultat.mapFraOppdateringRespons(respons);
+
+        assertThat(resultat.getOverstyrtRefusjonEndring()).isEmpty();
+    }
+}
