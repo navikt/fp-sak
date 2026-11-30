@@ -105,7 +105,10 @@ public class PipRestTjeneste {
         var saksnummerValType = new Saksnummer(saksnummer);
         var eier = pipRepository.hentAktørIdSomEierFagsak(saksnummerValType).map(AktørId::getId).orElse(null);
         var identer = personopplysningRepository.hentAktørIdKnyttetTilSaksnummer(saksnummerValType).stream().map(AktørId::getId).collect(Collectors.toSet());
-        return new SakOgPersonerDto(saksnummer, eier, identer);
+        var registerdataStatus = personopplysningRepository.harRegisterInformasjon(saksnummerValType)
+            ? SakOgPersonerDto.RegisterdataStatus.REGISTERDATA_INNHENTET
+            : SakOgPersonerDto.RegisterdataStatus.REGISTERDATA_IKKE_INNHENTET;
+        return new SakOgPersonerDto(saksnummer, eier, identer, registerdataStatus);
     }
 
     public record SaksnummerPlainDto(@JsonValue @NotNull @Size(max = 20) @Pattern(regexp = "^[a-zA-Z0-9_\\-]*$") String saksnummer) { }

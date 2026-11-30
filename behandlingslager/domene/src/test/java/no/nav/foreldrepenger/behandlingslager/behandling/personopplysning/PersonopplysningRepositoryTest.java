@@ -174,6 +174,49 @@ class PersonopplysningRepositoryTest extends EntityManagerAwareTest {
         assertThat(aktørIder).containsOnly(fagsak.getAktørId(), barn);
     }
 
+    @Test
+    void harRegisterInformasjon_skal_være_false_uten_registerdata_og_true_med_registerdata() {
+        var fagsak = new BasicBehandlingBuilder(getEntityManager()).opprettFagsak(FagsakYtelseType.FORELDREPENGER, AktørId.dummy());
+        assertThat(repository.harRegisterInformasjon(fagsak.getSaksnummer())).isFalse();
+
+        var behandling = Behandling.forFørstegangssøknad(fagsak).build();
+        behandlingRepository.lagre(behandling, behandlingRepository.taSkriveLås(behandling));
+        assertThat(repository.harRegisterInformasjon(fagsak.getSaksnummer())).isFalse();
+
+        var informasjonBuilder = repository.opprettBuilderForRegisterdata(behandling.getId());
+        informasjonBuilder.leggTil(informasjonBuilder.getPersonopplysningBuilder(fagsak.getAktørId())
+            .medNavn("Søker")
+            .medKjønn(NavBrukerKjønn.KVINNE)
+            .medFødselsdato(LocalDate.now().minusYears(30))
+            .medSivilstand(SivilstandType.UGIFT));
+        repository.lagre(behandling.getId(), informasjonBuilder);
+
+        assertThat(repository.harRegisterInformasjon(fagsak.getSaksnummer())).isTrue();
+    }
+
+    @Test
+    void harRegisterInformasjon_skal_ignorere_klage_men_returnere_false_for_ny_revurdering_uten_registerdata() {
+        var fagsak = new BasicBehandlingBuilder(getEntityManager()).opprettFagsak(FagsakYtelseType.FORELDREPENGER, AktørId.dummy());
+        var førstegang = Behandling.forFørstegangssøknad(fagsak).build();
+        behandlingRepository.lagre(førstegang, behandlingRepository.taSkriveLås(førstegang));
+
+        var informasjonBuilder = repository.opprettBuilderForRegisterdata(førstegang.getId());
+        informasjonBuilder.leggTil(informasjonBuilder.getPersonopplysningBuilder(fagsak.getAktørId())
+            .medNavn("Søker")
+            .medKjønn(NavBrukerKjønn.KVINNE)
+            .medFødselsdato(LocalDate.now().minusYears(30))
+            .medSivilstand(SivilstandType.UGIFT));
+        repository.lagre(førstegang.getId(), informasjonBuilder);
+
+        var klage = Behandling.fraTidligereBehandling(førstegang, no.nav.foreldrepenger.behandlingslager.behandling.BehandlingType.KLAGE).build();
+        behandlingRepository.lagre(klage, behandlingRepository.taSkriveLås(klage));
+        assertThat(repository.harRegisterInformasjon(fagsak.getSaksnummer())).isTrue();
+
+        var revurdering = Behandling.fraTidligereBehandling(førstegang, no.nav.foreldrepenger.behandlingslager.behandling.BehandlingType.REVURDERING).build();
+        behandlingRepository.lagre(revurdering, behandlingRepository.taSkriveLås(revurdering));
+        assertThat(repository.harRegisterInformasjon(fagsak.getSaksnummer())).isFalse();
+    }
+
     private PersonopplysningerAggregat tilAggregat(Behandling behandling, PersonopplysningGrunnlagEntitet grunnlag) {
         return new PersonopplysningerAggregat(grunnlag, behandling.getAktørId());
     }
