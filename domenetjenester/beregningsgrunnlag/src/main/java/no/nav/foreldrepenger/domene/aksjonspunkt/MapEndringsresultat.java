@@ -54,8 +54,8 @@ public class MapEndringsresultat {
     private static OverstyrtRefusjonEndring.RefusjonOverstyrtPeriode mapRefusjonOverstyrtPeriode(
         no.nav.foreldrepenger.kalkulus.kontrakt.response.håndtering.RefusjonOverstyrtAndelEndringDto.RefusjonOverstyrtPeriodeDto periodeDto) {
         return new OverstyrtRefusjonEndring.RefusjonOverstyrtPeriode(
-            LocalDate.parse(periodeDto.fom()),
-            LocalDate.parse(periodeDto.tom()),
+            periodeDto.fom(),
+            periodeDto.tom(),
             periodeDto.refusjonPrMnd(),
             periodeDto.utfallÅrsak());
     }
