@@ -55,7 +55,20 @@ class GeneralRestExceptionMapperTest {
             assertThat(feilDto.feilkode()).isEqualTo(Feilkode.VALIDERING.name());
             assertThat(feilDto.feilmelding())
                 .isEqualTo("Validering av felt [Et feltnavn]. Vennligst kontroller feltverdier: [Et feltnavn - En feilmelding]");
+            assertThat(feilDto.feltFeil()).containsExactly(new no.nav.vedtak.feil.FeltFeilDto("Et feltnavn", "En feilmelding"));
             assertThat(logSniffer.search("feltnavn", Level.WARN)).isEmpty();
+        }
+    }
+
+    @Test
+    void skalMappeValideringsfeilMedAksjonspunktKode() {
+        var valideringsfeil = new Valideringsfeil(Collections.singleton(new FeltFeilDto("fristDato", "Frist må være satt")))
+            .medAksjonspunktKode("5037");
+
+        try (var response = exceptionMapper.toResponse(valideringsfeil)) {
+            var feilDto = (FeilDto) response.getEntity();
+
+            assertThat(feilDto.feltFeil()).containsExactly(new no.nav.vedtak.feil.FeltFeilDto("fristDato", "Frist må være satt", "5037"));
         }
     }
 

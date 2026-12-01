@@ -18,10 +18,10 @@ import io.swagger.v3.rest.integration.resources.OpenApiResource;
 import no.nav.foreldrepenger.konfig.Environment;
 import no.nav.foreldrepenger.web.app.jackson.JacksonJsonConfig;
 import no.nav.foreldrepenger.web.app.tjenester.RestImplementationClasses;
+import no.nav.foreldrepenger.web.app.tjenester.behandling.aksjonspunkt.AksjonspunktValidationExceptionMapper;
 import no.nav.vedtak.openapi.OpenApiUtils;
 import no.nav.vedtak.server.rest.AuthenticationFilter;
 import no.nav.vedtak.server.rest.GeneralRestExceptionMapper;
-import no.nav.vedtak.server.rest.ValidationExceptionMapper;
 import no.nav.vedtak.server.rest.jackson.JacksonExceptionMapper;
 import no.nav.vedtak.server.rest.jackson.JacksonProviderFeature;
 
@@ -63,7 +63,7 @@ public class ApiConfig extends Application {
         classes.add(JacksonProviderFeature.class);
         classes.add(JacksonExceptionMapper.class);
         classes.add(JacksonJsonConfig.class); // Lokal ContextResolver pga AP-oppdaterere/JsonTypeName/JsonTypeinfo
-        classes.add(ValidationExceptionMapper.class);
+        classes.add(AksjonspunktValidationExceptionMapper.class);
         classes.add(GeneralRestExceptionMapper.class);
 
         return Collections.unmodifiableSet(classes);

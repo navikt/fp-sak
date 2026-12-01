@@ -67,7 +67,7 @@ public class VurderInnsynOppdaterer implements AksjonspunktOppdaterer<VurderInns
 
     private static LocalDateTime frist(LocalDate frist) {
         if (frist == null) {
-            throw new Valideringsfeil(Collections.singleton(new FeltFeilDto("frist", "frist må være satt")));
+            throw new Valideringsfeil(Collections.singleton(new FeltFeilDto("fristDato", "Frist må være satt")));
         }
         return LocalDateTime.of(frist, LocalDateTime.now().toLocalTime());
     }

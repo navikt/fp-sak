@@ -44,6 +44,7 @@ import no.nav.foreldrepenger.behandlingslager.behandling.repository.BehandlingRe
 import no.nav.foreldrepenger.behandlingslager.behandling.vilkår.VilkårResultat;
 import no.nav.foreldrepenger.behandlingslager.behandling.vilkår.VilkårResultat.Builder;
 import no.nav.foreldrepenger.behandlingslager.fagsak.FagsakYtelseType;
+import no.nav.foreldrepenger.validering.Valideringsfeil;
 import no.nav.vedtak.exception.FunksjonellException;
 import no.nav.vedtak.exception.TekniskException;
 import no.nav.vedtak.sikkerhet.kontekst.KontekstHolder;
@@ -319,7 +320,12 @@ public class AksjonspunktTjeneste {
 
         var oppdaterer = finnAksjonspunktOppdaterer(dto.getClass(), dto.getAksjonspunktDefinisjon());
         var param = new AksjonspunktOppdaterParameter(BehandlingReferanse.fra(behandling), dto, aksjonspunkt);
-        var delresultat = oppdaterer.oppdater(dto, param);
+        OppdateringResultat delresultat;
+        try {
+            delresultat = oppdaterer.oppdater(dto, param);
+        } catch (Valideringsfeil e) {
+            throw e.medAksjonspunktKode(dto.getAksjonspunktDefinisjon().getKode());
+        }
         overhoppResultat.leggTil(delresultat);
         byggVilkårResultat(vilkårBuilder, delresultat);
 
