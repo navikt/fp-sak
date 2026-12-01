@@ -461,7 +461,7 @@
                     <skip>true</skip>
                 </configuration>
             </plugin>
-            <!-- Kjører JUnit 5-testklasser parallelt innenfor samme JVM per modul (metoder i samme klasse kjører fortsatt sekvensielt) for raskere bygg -->
+            <!-- Kjører JUnit 5-testklasser parallelt per modul (metoder i samme klasse sekvensielt); factor 0.5 demper tråd- og DB-kontensjon ved parallelle modulbygg (-T) -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
@@ -469,9 +469,7 @@
                     <properties>
                         <configurationParameters>
                             junit.jupiter.execution.parallel.enabled = true
-                            junit.jupiter.execution.parallel.mode.default = same_thread
                             junit.jupiter.execution.parallel.mode.classes.default = concurrent
-                            junit.jupiter.execution.parallel.config.strategy = dynamic
                             junit.jupiter.execution.parallel.config.dynamic.factor = 0.5
                         </configurationParameters>
                     </properties>
