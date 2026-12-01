@@ -15,7 +15,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import no.nav.foreldrepenger.behandlingslager.TraverseEntityGraphFactory;
-import no.nav.foreldrepenger.behandlingslager.behandling.BehandlingType;
 import no.nav.foreldrepenger.behandlingslager.diff.DiffEntity;
 import no.nav.foreldrepenger.behandlingslager.fagsak.Fagsak;
 import no.nav.foreldrepenger.domene.typer.AktørId;
@@ -318,31 +317,26 @@ public class PersonopplysningRepository {
         return aktørIdList.stream().map(AktørId::new).collect(Collectors.toSet());
     }
 
+    /**
+     * Om registerdata er innhentet i aktivt grunnlag for minst én behandling på saken.
+     * Samme utvalg av behandlinger som {@link #hentAktørIdKnyttetTilSaksnummer(Saksnummer)}.
+     */
     public boolean harRegisterInformasjon(Saksnummer saksnummer) {
         Objects.requireNonNull(saksnummer, "saksnummer");
 
-        var ytelseTyper = BehandlingType.getYtelseBehandlingTyper().stream()
-            .map(BehandlingType::getKode)
-            .toList();
-
         var sql = """
-            SELECT CASE WHEN grp.registrert_informasjon_id IS NOT NULL THEN 1 ELSE 0 END
-            FROM Fagsak fag
+            SELECT 1 FROM Fagsak fag
             JOIN BEHANDLING beh ON fag.ID = beh.FAGSAK_ID
-            LEFT JOIN GR_PERSONOPPLYSNING grp ON grp.behandling_id = beh.ID AND grp.aktiv = 'J'
-            WHERE fag.SAKSNUMMER = :saksnummer
-              AND beh.BEHANDLING_TYPE IN (:ytelseTyper)
-            ORDER BY beh.OPPRETTET_TID DESC, beh.ID DESC
+            JOIN GR_PERSONOPPLYSNING grp ON grp.behandling_id = beh.ID
+            WHERE fag.SAKSNUMMER = :saksnummer AND grp.aktiv = 'J' AND grp.registrert_informasjon_id IS NOT NULL
             """;
 
         var query = entityManager.createNativeQuery(sql)
             .setParameter("saksnummer", saksnummer.getVerdi())
-            .setParameter("ytelseTyper", ytelseTyper)
             .setMaxResults(1)
             .setHint(HibernateHints.HINT_READ_ONLY, true);
 
-        var resultat = query.getResultList();
-        return !resultat.isEmpty() && ((Number) resultat.getFirst()).intValue() == 1;
+        return !query.getResultList().isEmpty();
     }
 
 }

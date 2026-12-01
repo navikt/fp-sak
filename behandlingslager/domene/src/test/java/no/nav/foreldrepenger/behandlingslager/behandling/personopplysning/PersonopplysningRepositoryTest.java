@@ -195,7 +195,7 @@ class PersonopplysningRepositoryTest extends EntityManagerAwareTest {
     }
 
     @Test
-    void harRegisterInformasjon_skal_ignorere_klage_men_returnere_false_for_ny_revurdering_uten_registerdata() {
+    void harRegisterInformasjon_skal_være_true_når_en_tidligere_behandling_har_registerdata() {
         var fagsak = new BasicBehandlingBuilder(getEntityManager()).opprettFagsak(FagsakYtelseType.FORELDREPENGER, AktørId.dummy());
         var førstegang = Behandling.forFørstegangssøknad(fagsak).build();
         behandlingRepository.lagre(førstegang, behandlingRepository.taSkriveLås(førstegang));
@@ -212,9 +212,9 @@ class PersonopplysningRepositoryTest extends EntityManagerAwareTest {
         behandlingRepository.lagre(klage, behandlingRepository.taSkriveLås(klage));
         assertThat(repository.harRegisterInformasjon(fagsak.getSaksnummer())).isTrue();
 
-        var revurdering = Behandling.fraTidligereBehandling(førstegang, no.nav.foreldrepenger.behandlingslager.behandling.BehandlingType.REVURDERING).build();
-        behandlingRepository.lagre(revurdering, behandlingRepository.taSkriveLås(revurdering));
-        assertThat(repository.harRegisterInformasjon(fagsak.getSaksnummer())).isFalse();
+        var nyFørstegang = Behandling.forFørstegangssøknad(fagsak).build();
+        behandlingRepository.lagre(nyFørstegang, behandlingRepository.taSkriveLås(nyFørstegang));
+        assertThat(repository.harRegisterInformasjon(fagsak.getSaksnummer())).isTrue();
     }
 
     private PersonopplysningerAggregat tilAggregat(Behandling behandling, PersonopplysningGrunnlagEntitet grunnlag) {
