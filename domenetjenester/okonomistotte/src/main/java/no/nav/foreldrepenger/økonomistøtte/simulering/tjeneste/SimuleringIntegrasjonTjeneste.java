@@ -42,7 +42,7 @@ public class SimuleringIntegrasjonTjeneste {
             restKlient.startSimulering(tilDto(oppdragskontrollOpt.get()), behandlingUuid, saksnummer);
         } else {
             if (oppdragskontrollOpt.isPresent()) {
-                LOG.info("Ingen oppdrag å simulere for behandling {}", oppdragskontrollOpt.get().getBehandlingId());
+                LOG.info("Ingen oppdrag brukerutbetaling som skal simuleres for behandling {}", oppdragskontrollOpt.get().getBehandlingId());
             } else {
                 LOG.info("Ingen oppdrag å simulere fordi oppdragskontroll er null");
             }
