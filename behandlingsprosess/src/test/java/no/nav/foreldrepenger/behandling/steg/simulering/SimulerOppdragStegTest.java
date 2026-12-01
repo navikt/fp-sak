@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 import jakarta.persistence.EntityManager;
@@ -32,8 +33,14 @@ import no.nav.foreldrepenger.behandlingslager.testutilities.behandling.ScenarioM
 import no.nav.foreldrepenger.behandlingslager.økonomioppdrag.Avstemming;
 import no.nav.foreldrepenger.behandlingslager.økonomioppdrag.Oppdrag110;
 import no.nav.foreldrepenger.behandlingslager.økonomioppdrag.Oppdragskontroll;
+import no.nav.foreldrepenger.behandlingslager.økonomioppdrag.Oppdragslinje150;
+import no.nav.foreldrepenger.behandlingslager.økonomioppdrag.Sats;
 import no.nav.foreldrepenger.behandlingslager.økonomioppdrag.koder.KodeEndring;
+import no.nav.foreldrepenger.behandlingslager.økonomioppdrag.koder.KodeEndringLinje;
 import no.nav.foreldrepenger.behandlingslager.økonomioppdrag.koder.KodeFagområde;
+import no.nav.foreldrepenger.behandlingslager.økonomioppdrag.koder.KodeKlassifik;
+import no.nav.foreldrepenger.behandlingslager.økonomioppdrag.koder.KodeStatusLinje;
+import no.nav.foreldrepenger.behandlingslager.økonomioppdrag.koder.TypeSats;
 import no.nav.foreldrepenger.behandlingsprosess.prosessering.BehandlingProsesseringTjeneste;
 import no.nav.foreldrepenger.dbstoette.CdiDbAwareTest;
 import no.nav.foreldrepenger.domene.typer.Saksnummer;
@@ -292,19 +299,28 @@ class SimulerOppdragStegTest {
 
     private static Oppdragskontroll lagOppdragKontrollMedPåkrevdeFelter(Long behandlingsId) {
         var oppdragskontroll = lagOppdragskontrollMedPaakrevdeFelter(behandlingsId);
-        oppdragskontroll.getOppdrag110Liste().add(lagOppdrag110Påkrevd(behandlingsId));
-        return oppdragskontroll;
-    }
-    public static Oppdrag110 lagOppdrag110Påkrevd(Long behandlingsId) {
-        return Oppdrag110.builder()
+        var oppdrag110 = Oppdrag110.builder()
             .medKodeEndring(KodeEndring.ENDR)
             .medKodeFagomrade(KodeFagområde.REFUTG)
             .medFagSystemId(250L)
             .medOppdragGjelderId("12345678910")
             .medSaksbehId("Z123456")
             .medAvstemming(Avstemming.ny())
-            .medOppdragskontroll(lagOppdragskontrollMedPaakrevdeFelter(behandlingsId))
+            .medOppdragskontroll(oppdragskontroll)
             .build();
+        Oppdragslinje150.builder()
+            .medKodeEndringLinje(KodeEndringLinje.ENDR)
+            .medKodeStatusLinje(KodeStatusLinje.OPPH)
+            .medDatoStatusFom(LocalDate.now())
+            .medVedtakId("456")
+            .medDelytelseId(1L)
+            .medKodeKlassifik(KodeKlassifik.ES_FØDSEL)
+            .medVedtakFomOgTom(LocalDate.now(), LocalDate.now())
+            .medSats(Sats.på(1000L))
+            .medTypeSats(TypeSats.ENG)
+            .medOppdrag110(oppdrag110)
+            .build();
+        return oppdragskontroll;
     }
 
     private static Oppdragskontroll lagOppdragskontrollMedPaakrevdeFelter(Long behandlingsId) {
