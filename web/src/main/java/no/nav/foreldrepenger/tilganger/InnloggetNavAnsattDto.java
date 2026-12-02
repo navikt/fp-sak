@@ -11,17 +11,16 @@ public record InnloggetNavAnsattDto(@NotNull String brukernavn,
                                     @NotNull boolean kanVeilede,
                                     @NotNull boolean kanOverstyre,
                                     @NotNull boolean kanOppgavestyre,
-                                    @NotNull boolean kanBehandleKode6,
                                     LocalDateTime funksjonellTid) {
 
     private InnloggetNavAnsattDto(Builder builder) {
         this(builder.brukernavn, builder.navn, builder.kanSaksbehandle, builder.kanVeilede, builder.kanOverstyre,
-            builder.kanOppgavestyre, builder.kanBehandleKode6, LocalDateTime.now());
+            builder.kanOppgavestyre, LocalDateTime.now());
     }
 
     public static InnloggetNavAnsattDto ukjentNavAnsatt(String brukernavn, String navn) {
         return new InnloggetNavAnsattDto(brukernavn, navn, false, false, false,
-            false, false, LocalDateTime.now());
+            false, LocalDateTime.now());
     }
 
 
@@ -42,7 +41,6 @@ public record InnloggetNavAnsattDto(@NotNull String brukernavn,
         private boolean kanVeilede;
         private boolean kanOverstyre;
         private boolean kanOppgavestyre;
-        private boolean kanBehandleKode6;
 
         public Builder(String brukernavn, String navn) {
             this.brukernavn = brukernavn;
@@ -69,11 +67,6 @@ public record InnloggetNavAnsattDto(@NotNull String brukernavn,
             return this;
         }
 
-        public Builder kanBehandleKode6(boolean kanBehandleKode6) {
-            this.kanBehandleKode6 = kanBehandleKode6;
-            return this;
-        }
-
         public InnloggetNavAnsattDto build() {
             return new InnloggetNavAnsattDto(this);
         }
@@ -87,12 +80,12 @@ public record InnloggetNavAnsattDto(@NotNull String brukernavn,
             return false;
         InnloggetNavAnsattDto that = (InnloggetNavAnsattDto) o;
         return kanVeilede == that.kanVeilede && kanOverstyre == that.kanOverstyre
-            && kanSaksbehandle == that.kanSaksbehandle && kanOppgavestyre == that.kanOppgavestyre && kanBehandleKode6 == that.kanBehandleKode6
+            && kanSaksbehandle == that.kanSaksbehandle && kanOppgavestyre == that.kanOppgavestyre
             && Objects.equals(navn, that.navn) && Objects.equals(brukernavn, that.brukernavn);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(brukernavn, navn, kanSaksbehandle, kanVeilede, kanOverstyre, kanOppgavestyre, kanBehandleKode6);
+        return Objects.hash(brukernavn, navn, kanSaksbehandle, kanVeilede, kanOverstyre, kanOppgavestyre);
     }
 }
