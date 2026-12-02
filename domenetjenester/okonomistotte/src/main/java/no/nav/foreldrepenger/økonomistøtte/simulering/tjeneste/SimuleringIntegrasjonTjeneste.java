@@ -64,9 +64,9 @@ public class SimuleringIntegrasjonTjeneste {
         Objects.requireNonNull(oppdragskontroll.getBehandlingId());
         Objects.requireNonNull(oppdragskontroll.getOppdrag110Liste());
         var førsteDagINesteMåned = iDag.with(TemporalAdjusters.firstDayOfNextMonth());
-        return finnTidligsteOpphørsdatoForBruker(oppdragskontroll)
-            .filter(dato -> dato.isBefore(førsteDagINesteMåned))
-            .isPresent();
+        var førsteDagInneværendeMåned = iDag.with(TemporalAdjusters.firstDayOfMonth());
+        return finnTidligsteOpphørsdatoForBruker(oppdragskontroll).filter(dato -> dato.isBefore(førsteDagINesteMåned)).isPresent()
+            || finnTidligsteNyUtbetalingTilBruker(oppdragskontroll).filter(dato -> dato.isBefore(førsteDagInneværendeMåned)).isPresent();
     }
 
     private static Optional<LocalDate> finnTidligsteOpphørsdatoForBruker(Oppdragskontroll oppdragskontroll) {
@@ -75,6 +75,16 @@ public class SimuleringIntegrasjonTjeneste {
             .flatMap(oppdrag -> oppdrag.getOppdragslinje150Liste().stream())
             .filter(SimuleringIntegrasjonTjeneste::erOpphørsEndring)
             .map(Oppdragslinje150::getDatoStatusFom)
+            .filter(Objects::nonNull)
+            .min(LocalDate::compareTo);
+    }
+
+    private static Optional<LocalDate> finnTidligsteNyUtbetalingTilBruker(Oppdragskontroll oppdragskontroll) {
+        return oppdragskontroll.getOppdrag110Liste().stream()
+            .filter(oppdrag -> !oppdrag.getKodeFagomrade().gjelderRefusjonTilArbeidsgiver())
+            .flatMap(oppdrag -> oppdrag.getOppdragslinje150Liste().stream())
+            .filter(ol150 -> KodeEndringLinje.NY.equals(ol150.getKodeEndringLinje()))
+            .map(Oppdragslinje150::getDatoVedtakFom)
             .filter(Objects::nonNull)
             .min(LocalDate::compareTo);
     }
