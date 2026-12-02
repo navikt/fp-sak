@@ -2,8 +2,6 @@ package no.nav.foreldrepenger.domene.opptjening.aksjonspunkt;
 
 import static no.nav.foreldrepenger.behandlingslager.behandling.historikk.HistorikkinnslagLinjeBuilder.fraTilEquals;
 
-import java.util.List;
-
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
@@ -16,7 +14,6 @@ import no.nav.foreldrepenger.behandlingslager.behandling.historikk.HistorikkAkt�
 import no.nav.foreldrepenger.behandlingslager.behandling.historikk.Historikkinnslag;
 import no.nav.foreldrepenger.behandlingslager.behandling.historikk.HistorikkinnslagRepository;
 import no.nav.foreldrepenger.behandlingslager.behandling.opptjening.Opptjening;
-import no.nav.foreldrepenger.behandlingslager.behandling.opptjening.OpptjeningAktivitetType;
 import no.nav.foreldrepenger.behandlingslager.behandling.opptjening.OpptjeningRepository;
 import no.nav.foreldrepenger.behandlingslager.behandling.skjermlenke.SkjermlenkeType;
 import no.nav.foreldrepenger.behandlingslager.behandling.vilk책r.Avslags책rsak;
@@ -63,10 +60,7 @@ public class AvklarOpptjeningsvilk책retOppdaterer implements AksjonspunktOppdate
     }
 
     private void sjekkOmVilk책retKanSettesTilOppfylt(Long behandlingId) {
-        var ant = opptjeningRepository.finnOpptjening(behandlingId).map(Opptjening::getOpptjeningAktivitet).orElse(List.of()).stream()
-            .filter(oa -> !oa.getAktivitetType().equals(OpptjeningAktivitetType.UTENLANDSK_ARBEIDSFORHOLD))
-            .count();
-        if (ant > 0) {
+        if (opptjeningRepository.finnOpptjening(behandlingId).map(Opptjening::harAktivitetSomKanGiOpptjening).orElse(false)) {
             return;
         }
         throw new FunksjonellException("FP-093922", "Kan ikke sette opptjeningsvilk책ret til oppfylt."
