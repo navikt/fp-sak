@@ -1,9 +1,13 @@
 package no.nav.foreldrepenger.domene.aksjonspunkt;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
 
 import no.nav.folketrygdloven.kalkulus.kodeverk.RefusjonUtfallÅrsak;
 import no.nav.foreldrepenger.behandlingslager.virksomhet.Arbeidsgiver;
@@ -13,10 +17,6 @@ import no.nav.foreldrepenger.kalkulus.kontrakt.response.håndtering.Endringer;
 import no.nav.foreldrepenger.kalkulus.kontrakt.response.håndtering.OppdateringRespons;
 import no.nav.foreldrepenger.kalkulus.kontrakt.response.håndtering.OverstyrtRefusjonEndringDto;
 import no.nav.foreldrepenger.kalkulus.kontrakt.response.håndtering.RefusjonOverstyrtAndelEndringDto;
-
-import org.junit.jupiter.api.Test;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 class MapEndringsresultatTest {
 
@@ -28,12 +28,12 @@ class MapEndringsresultatTest {
             "999999999",
             arbeidsforholdId,
             List.of(new RefusjonOverstyrtAndelEndringDto.RefusjonOverstyrtPeriodeDto(
-                "2026-01-01", "2026-06-30", new BigDecimal("12500.50"), refusjonUtfallÅrsak)));
+                LocalDate.of(2026,1,1), LocalDate.of(2026,6,30), new BigDecimal("12500.50"), refusjonUtfallÅrsak)));
         var refusjonForPerson = new RefusjonOverstyrtAndelEndringDto(
             "1234567890123",
             null,
             List.of(new RefusjonOverstyrtAndelEndringDto.RefusjonOverstyrtPeriodeDto(
-                "2026-07-01", "2026-12-31", new BigDecimal("9500.25"), RefusjonUtfallÅrsak.UTMELDT)));
+                LocalDate.of(2026,7,1), LocalDate.of(2026, 12,31), new BigDecimal("9500.25"), RefusjonUtfallÅrsak.UTMELDT)));
         var respons = new OppdateringRespons(
             Endringer.ny().medOverstyrtRefusjonEndringDto(
                 new OverstyrtRefusjonEndringDto(List.of(refusjonForVirksomhet, refusjonForPerson))).build(),
