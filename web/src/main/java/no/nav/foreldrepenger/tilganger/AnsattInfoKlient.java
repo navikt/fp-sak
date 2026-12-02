@@ -92,7 +92,6 @@ public class AnsattInfoKlient extends AbstractAnsattInfoKlient {
             .kanVeilede(grupper.contains(AnsattGruppe.VEILEDER))
             .kanOverstyre(grupper.contains(AnsattGruppe.OVERSTYRER))
             .kanOppgavestyre(grupper.contains(AnsattGruppe.OPPGAVESTYRER))
-            .kanBehandleKode6(grupper.contains(AnsattGruppe.STRENGTFORTROLIG))
             .build();
     }
 }
