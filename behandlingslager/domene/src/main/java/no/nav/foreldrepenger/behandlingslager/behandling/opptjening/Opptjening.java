@@ -122,6 +122,11 @@ public class Opptjening extends BaseEntitet {
         return Collections.unmodifiableList(opptjeningAktivitet);
     }
 
+    public boolean harAktivitetSomKanGiOpptjening() {
+        return opptjeningAktivitet.stream()
+            .anyMatch(oa -> !OpptjeningAktivitetType.UTENLANDSK_ARBEIDSFORHOLD.equals(oa.getAktivitetType()));
+    }
+
     public Period getOpptjentPeriode() {
         return opptjentPeriode == null ? null : Period.parse(opptjentPeriode);
     }

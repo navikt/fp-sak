@@ -9,6 +9,7 @@ public class OpptjeningDto {
     @NotNull private FastsattOpptjeningDto fastsattOpptjening;
     @NotNull private List<OpptjeningAktivitetDto> opptjeningAktivitetList;
     private List<FerdiglignetNæringDto> ferdiglignetNæring;
+    @NotNull private boolean harAktivitetSomKanGiOpptjening;
 
 
     public OpptjeningDto() {
@@ -41,5 +42,13 @@ public class OpptjeningDto {
 
     public void setFerdiglignetNæring(List<FerdiglignetNæringDto> ferdiglignetNæring) {
         this.ferdiglignetNæring = ferdiglignetNæring;
+    }
+
+    public boolean isHarAktivitetSomKanGiOpptjening() {
+        return harAktivitetSomKanGiOpptjening;
+    }
+
+    public void setHarAktivitetSomKanGiOpptjening(boolean harAktivitetSomKanGiOpptjening) {
+        this.harAktivitetSomKanGiOpptjening = harAktivitetSomKanGiOpptjening;
     }
 }
