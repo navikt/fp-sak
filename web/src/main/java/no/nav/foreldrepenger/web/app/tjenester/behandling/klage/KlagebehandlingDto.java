@@ -12,6 +12,5 @@ public record KlagebehandlingDto(KlageFormkravResultatDto klageFormkravResultatN
                                  List<KlageHjemmel> aktuelleHjemler,
                                  boolean underBehandlingKabal,
                                  boolean behandletAvKabal,
-                                 LocalDate mottattDato,
-                                 boolean klageTilbakekreving) {
+                                 LocalDate mottattDato) {
 }
