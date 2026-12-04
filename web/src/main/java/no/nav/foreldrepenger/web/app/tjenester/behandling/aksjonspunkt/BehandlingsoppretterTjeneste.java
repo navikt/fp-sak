@@ -49,12 +49,13 @@ public class BehandlingsoppretterTjeneste {
     }
 
     public boolean kanOppretteNyBehandlingAvType(Long fagsakId, BehandlingType type) {
-        var finnesÅpneBehandlingerAvType = behandlingRepository.hentÅpneBehandlingerForFagsakId(fagsakId)
+        var antallÅpneBehandlingerAvType = behandlingRepository.hentÅpneBehandlingerForFagsakId(fagsakId)
             .stream()
             .filter(b -> !(type.erKlageAnkeType() && BehandlendeEnhetTjeneste.getKlageInstans().enhetId().equals(b.getBehandlendeEnhet())))
-            .map(Behandling::getType)
-            .anyMatch(type::equals);
-        if (finnesÅpneBehandlingerAvType) {
+            .filter(b -> type.equals(b.getType()))
+            .count();
+        var maxÅpneBehandlinger = BehandlingType.KLAGE.equals(type) ? 1 : 0;
+        if (antallÅpneBehandlingerAvType > maxÅpneBehandlinger) {
             return false;
         }
         return switch (type) {
