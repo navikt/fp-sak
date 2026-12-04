@@ -8,6 +8,7 @@ import no.nav.foreldrepenger.domene.rest.dto.FastsettBeregningsgrunnlagATFLDto;
 import no.nav.foreldrepenger.domene.rest.dto.FastsettBruttoBeregningsgrunnlagSNforNyIArbeidslivetDto;
 import no.nav.foreldrepenger.domene.rest.dto.OverstyrBeregningsaktiviteterDto;
 import no.nav.foreldrepenger.domene.rest.dto.OverstyrBeregningsgrunnlagDto;
+import no.nav.foreldrepenger.domene.rest.dto.OverstyrRefusjonDto;
 import no.nav.foreldrepenger.domene.rest.dto.VurderFaktaOmBeregningDto;
 import no.nav.foreldrepenger.domene.rest.dto.VurderRefusjonBeregningsgrunnlagDto;
 import no.nav.foreldrepenger.domene.rest.dto.VurderVarigEndringEllerNyoppstartetSNDto;
@@ -21,6 +22,7 @@ import no.nav.foreldrepenger.kalkulus.kontrakt.request.håndtering.foreslå.Fast
 import no.nav.foreldrepenger.kalkulus.kontrakt.request.håndtering.foreslå.FastsettBeregningsgrunnlagSNNyIArbeidslivetHåndteringDto;
 import no.nav.foreldrepenger.kalkulus.kontrakt.request.håndtering.foreslå.VurderVarigEndringEllerNyoppstartetSNHåndteringDto;
 import no.nav.foreldrepenger.kalkulus.kontrakt.request.håndtering.overstyring.OverstyrBeregningsgrunnlagHåndteringDto;
+import no.nav.foreldrepenger.kalkulus.kontrakt.request.håndtering.overstyring.OverstyrRefusjonHåndteringDto;
 
 public class KalkulusAksjonspunktMapper {
 
@@ -81,6 +83,11 @@ public class KalkulusAksjonspunktMapper {
                 OppdatererDtoMapper.mapFastsettBeregningsgrunnlagPeriodeAndeler(overstyrBeregningsgrunnlagDto.getOverstyrteAndeler()));
             mappetDto.setBegrunnelse(dto.getBegrunnelse());
             return mappetDto;
+        }
+        if (dto instanceof OverstyrRefusjonDto overstyrRefusjonDto) {
+            var overstyrRefusjonHåndteringDto = new OverstyrRefusjonHåndteringDto(overstyrRefusjonDto.getOverstyrteAndeler());
+            overstyrRefusjonHåndteringDto.setBegrunnelse(dto.getBegrunnelse());
+            return overstyrRefusjonHåndteringDto;
         }
         throw new IllegalStateException("Overstyring er ikke mappet i kalkulus");
     }

@@ -1,5 +1,6 @@
 package no.nav.foreldrepenger.domene.aksjonspunkt;
 
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -8,6 +9,7 @@ import java.util.UUID;
 import no.nav.foreldrepenger.behandlingslager.behandling.beregning.AktivitetStatus;
 import no.nav.foreldrepenger.behandlingslager.behandling.opptjening.OpptjeningAktivitetType;
 import no.nav.foreldrepenger.behandlingslager.virksomhet.Arbeidsgiver;
+import no.nav.foreldrepenger.behandlingslager.virksomhet.OrgNummer;
 import no.nav.foreldrepenger.domene.mappers.fra_kalkulus.KodeverkFraKalkulusMapper;
 import no.nav.foreldrepenger.domene.tid.DatoIntervallEntitet;
 import no.nav.foreldrepenger.domene.typer.AktørId;
@@ -29,7 +31,33 @@ public class MapEndringsresultat {
                 mapFaktaOmBeregningVurderinger(oppdateringRespons.getFaktaOmBeregningVurderinger()),
                 mapVarigEndretNæringVurdering(oppdateringRespons.getVarigEndretNæringEndring()),
                 mapEndringRefusjon(oppdateringRespons.getRefusjonoverstyringEndring()),
-                mapBeregningAktivitetEndringer(oppdateringRespons.getBeregningAktiviteterEndring()));
+                mapBeregningAktivitetEndringer(oppdateringRespons.getBeregningAktiviteterEndring()),
+                mapOverstyrtRefusjonEndring(oppdateringRespons.getOverstyrtRefusjonEndringDto()));
+    }
+
+    private static OverstyrtRefusjonEndring mapOverstyrtRefusjonEndring(no.nav.foreldrepenger.kalkulus.kontrakt.response.håndtering.OverstyrtRefusjonEndringDto overstyrtRefusjonEndringDto) {
+        return overstyrtRefusjonEndringDto == null ? null :
+            new OverstyrtRefusjonEndring(overstyrtRefusjonEndringDto.getRefusjonOverstyrtAndelEndringer().stream()
+                .map(MapEndringsresultat::mapRefusjonOverstyrtAndelEndring)
+                .toList());
+    }
+
+    private static OverstyrtRefusjonEndring.RefusjonOverstyrtAndelEndring mapRefusjonOverstyrtAndelEndring(
+        no.nav.foreldrepenger.kalkulus.kontrakt.response.håndtering.RefusjonOverstyrtAndelEndringDto andelEndringDto) {
+        var ident = andelEndringDto.arbeidsgiverIdent();
+        return new OverstyrtRefusjonEndring.RefusjonOverstyrtAndelEndring(
+            OrgNummer.erGyldigOrgnr(ident) ? Arbeidsgiver.virksomhet(ident) : Arbeidsgiver.person(new AktørId(ident)),
+            mapArbeidsforholdRef(andelEndringDto.arbeidsforholdId()),
+            andelEndringDto.refusjonsperioder().stream().map(MapEndringsresultat::mapRefusjonOverstyrtPeriode).toList());
+    }
+
+    private static OverstyrtRefusjonEndring.RefusjonOverstyrtPeriode mapRefusjonOverstyrtPeriode(
+        no.nav.foreldrepenger.kalkulus.kontrakt.response.håndtering.RefusjonOverstyrtAndelEndringDto.RefusjonOverstyrtPeriodeDto periodeDto) {
+        return new OverstyrtRefusjonEndring.RefusjonOverstyrtPeriode(
+            periodeDto.fom(),
+            periodeDto.tom(),
+            periodeDto.refusjonPrMnd(),
+            periodeDto.utfallÅrsak());
     }
 
     private static List<no.nav.foreldrepenger.domene.aksjonspunkt.BeregningAktivitetEndring> mapBeregningAktivitetEndringer(no.nav.foreldrepenger.kalkulus.kontrakt.response.håndtering.BeregningAktiviteterEndring beregningAktiviteterEndring) {
