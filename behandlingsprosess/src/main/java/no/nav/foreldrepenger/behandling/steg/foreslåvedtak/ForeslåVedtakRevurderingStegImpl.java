@@ -2,7 +2,6 @@ package no.nav.foreldrepenger.behandling.steg.foreslåvedtak;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -11,7 +10,6 @@ import jakarta.inject.Inject;
 import no.nav.foreldrepenger.behandling.BehandlingReferanse;
 import no.nav.foreldrepenger.behandling.revurdering.felles.ErEndringIBeregning;
 import no.nav.foreldrepenger.behandlingskontroll.BehandleStegResultat;
-import no.nav.foreldrepenger.behandlingskontroll.BehandlingStegModell;
 import no.nav.foreldrepenger.behandlingskontroll.BehandlingStegRef;
 import no.nav.foreldrepenger.behandlingskontroll.BehandlingTypeRef;
 import no.nav.foreldrepenger.behandlingskontroll.BehandlingskontrollKontekst;
@@ -100,21 +98,5 @@ public class ForeslåVedtakRevurderingStegImpl implements ForeslåVedtakSteg {
 
     private Optional<Beregningsgrunnlag> hentBeregningsgrunnlag(BehandlingReferanse behandlingReferanse) {
         return beregningTjeneste.hent(behandlingReferanse).flatMap(BeregningsgrunnlagGrunnlag::getBeregningsgrunnlag);
-    }
-
-    @Override
-    public void vedHoppOverBakover(BehandlingskontrollKontekst kontekst,
-                                   BehandlingStegModell modell,
-                                   BehandlingStegType tilSteg,
-                                   BehandlingStegType fraSteg) {
-        //Dersom vi tilbakefører til samme steg skal vi ikke fjerne behandlingsresultat
-        if (Objects.equals(BehandlingStegType.FORESLÅ_VEDTAK, tilSteg)) {
-            return;
-        }
-        var behandling = behandlingRepository.hentBehandling(kontekst.getBehandlingId());
-        var behandlingsresultat = getBehandlingsresultat(behandling);
-        Behandlingsresultat.builderEndreEksisterende(behandlingsresultat).fjernKonsekvenserForYtelsen().buildFor(behandling);
-        behandlingRepository.lagre(behandling, kontekst.getSkriveLås());
-
     }
 }
