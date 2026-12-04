@@ -185,4 +185,16 @@ public class KabalDokumenter {
         historikkRepository.lagre(historikkinnslag);
     }
 
+    public HistorikkinnslagDokumentLink lagDokumentLinkForAnkeBrev(JournalpostId journalpostId) {
+        var journalPost = dokumentArkivTjeneste.hentUtgåendeJournalpostForSak(journalpostId).orElse(null);
+        if (journalPost == null) {
+            return null;
+        }
+        return new HistorikkinnslagDokumentLink.Builder()
+            .medLinkTekst(journalPost.tittel())
+            .medDokumentId(journalPost.dokumentId())
+            .medJournalpostId(journalPost.journalpostId())
+            .build();
+    }
+
 }

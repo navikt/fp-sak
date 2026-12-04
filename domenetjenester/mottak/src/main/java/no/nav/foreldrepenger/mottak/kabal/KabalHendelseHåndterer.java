@@ -1,9 +1,8 @@
 package no.nav.foreldrepenger.mottak.kabal;
 
-import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -19,7 +18,6 @@ import no.nav.foreldrepenger.behandling.kabal.KabalUtfall;
 import no.nav.foreldrepenger.behandling.kabal.MottaFraKabalTask;
 import no.nav.foreldrepenger.behandlingslager.behandling.Behandling;
 import no.nav.foreldrepenger.behandlingslager.behandling.BehandlingType;
-import no.nav.foreldrepenger.behandlingslager.behandling.anke.AnkeRepository;
 import no.nav.foreldrepenger.behandlingslager.behandling.klage.KlageRepository;
 import no.nav.foreldrepenger.behandlingslager.behandling.repository.BehandlingRepository;
 import no.nav.foreldrepenger.behandlingslager.hendelser.HendelsemottakRepository;
@@ -43,19 +41,11 @@ public class KabalHendelseHåndterer implements KafkaMessageHandler.KafkaStringM
     private static final Logger LOG = LoggerFactory.getLogger(KabalHendelseHåndterer.class);
     private static final String GROUP_ID = "fpsak"; // Hold konstant pga offset commit !!
     private static final String KABAL = "KABAL";
-    private static final String VKY_DELVIS_TEKST = "Vedtaket er delvis omgjort i ankebehandling og sendt Trygderetten. Opprett en ny behandling for det som allerede er omgjort.";
-    private static final String VKY_OMGJØRINGSKRAV_TEKST = "Vedtaket er omgjort av Nav klageinstans etter Fvl 35. Opprett en ny behandling.";
-    private static final String VKY_GJENOPPTAK_TEKST = "Vedtaket er omgjort etter begjæring om gjenopptak. Opprett en ny behandling.";
-
-    private static final Set<KabalHendelse.BehandlingType> IKKE_RELEVANTE_FEILREGISTRERINGER = Set.of(
-        KabalHendelse.BehandlingType.OMGJOERINGSKRAV, KabalHendelse.BehandlingType.BEGJAERING_OM_GJENOPPTAK,
-        KabalHendelse.BehandlingType.BEGJAERING_OM_GJENOPPTAK_I_TRYGDERETTEN);
 
     private String topicName;
     private ProsessTaskTjeneste taskTjeneste;
     private HendelsemottakRepository mottakRepository;
     private BehandlingRepository behandlingRepository;
-    private AnkeRepository ankeRepository;
     private KlageRepository klageRepository;
 
     KabalHendelseHåndterer() {
@@ -67,13 +57,11 @@ public class KabalHendelseHåndterer implements KafkaMessageHandler.KafkaStringM
                                   ProsessTaskTjeneste taskTjeneste,
                                   BehandlingRepository behandlingRepository,
                                   HendelsemottakRepository mottakRepository,
-                                  AnkeRepository ankeRepository,
                                   KlageRepository klageRepository) {
         this.topicName = topicName;
         this.taskTjeneste = taskTjeneste;
         this.mottakRepository = mottakRepository;
         this.behandlingRepository = behandlingRepository;
-        this.ankeRepository = ankeRepository;
         this.klageRepository = klageRepository;
     }
 
@@ -105,46 +93,35 @@ public class KabalHendelseHåndterer implements KafkaMessageHandler.KafkaStringM
         }
         mottakRepository.registrerMottattHendelse(KABAL+ mottattHendelse.eventId());
 
-        // Håndter omgjøringskrav avsluttet. Omgjøringskrav har en kildereferanse hos oss, men ingen matchende behandling
-        if (KabalHendelse.BehandlingEventType.OMGJOERINGSKRAVBEHANDLING_AVSLUTTET.equals(mottattHendelse.type())) {
-            opprettVurderKonsekvens(behandling, VKY_OMGJØRINGSKRAV_TEKST);
-            return;
-        }
-        if (KabalHendelse.BehandlingEventType.GJENOPPTAKSBEHANDLING_AVSLUTTET.equals(mottattHendelse.type())) {
-            opprettVurderKonsekvens(behandling, VKY_GJENOPPTAK_TEKST);
-            return;
-        }
-
         var task = ProsessTaskData.forProsessTask(MottaFraKabalTask.class);
         task.setBehandling(behandling.getSaksnummer().getVerdi(), behandling.getId());
         task.setProperty(MottaFraKabalTask.HENDELSETYPE_KEY, mottattHendelse.type().name());
         task.setProperty(MottaFraKabalTask.KABALREF_KEY, mottattHendelse.kabalReferanse());
 
-        if (KabalHendelse.BehandlingEventType.KLAGEBEHANDLING_AVSLUTTET.equals(mottattHendelse.type())) {
-            task.setProperty(MottaFraKabalTask.UTFALL_KEY, mottattHendelse.detaljer().klagebehandlingAvsluttet().utfall().name());
-            mottattHendelse.detaljer().klagebehandlingAvsluttet().journalpostReferanser().stream()
-                .findFirst().ifPresent(journalpost -> task.setProperty(MottaFraKabalTask.JOURNALPOST_KEY, journalpost));
-        } else if (KabalHendelse.BehandlingEventType.ANKE_I_TRYGDERETTENBEHANDLING_OPPRETTET.equals(mottattHendelse.type())) {
-            task.setProperty(MottaFraKabalTask.UTFALL_KEY, mottattHendelse.detaljer().ankeITrygderettenbehandlingOpprettet().utfall().name());
-            task.setProperty(MottaFraKabalTask.OVERSENDTR_KEY, mottattHendelse.detaljer().ankeITrygderettenbehandlingOpprettet().sendtTilTrygderetten()
-                .toLocalDate().format(DateTimeFormatter.ISO_LOCAL_DATE));
-        } else if (KabalHendelse.BehandlingEventType.ANKEBEHANDLING_AVSLUTTET.equals(mottattHendelse.type())) {
-            task.setProperty(MottaFraKabalTask.UTFALL_KEY, mottattHendelse.detaljer().ankebehandlingAvsluttet().utfall().name());
-            mottattHendelse.detaljer().ankebehandlingAvsluttet().journalpostReferanser().stream()
-                .findFirst().ifPresent(journalpost -> task.setProperty(MottaFraKabalTask.JOURNALPOST_KEY, journalpost));
-        } else if (KabalHendelse.BehandlingEventType.BEHANDLING_ETTER_TRYGDERETTEN_OPPHEVET_AVSLUTTET.equals(mottattHendelse.type())) {
-            task.setProperty(MottaFraKabalTask.UTFALL_KEY, mottattHendelse.detaljer().behandlingEtterTrygderettenOpphevetAvsluttet().utfall().name());
-            mottattHendelse.detaljer().behandlingEtterTrygderettenOpphevetAvsluttet().journalpostReferanser().stream()
-                .findFirst().ifPresent(journalpost -> task.setProperty(MottaFraKabalTask.JOURNALPOST_KEY, journalpost));
-        } else if (KabalHendelse.BehandlingEventType.BEHANDLING_FEILREGISTRERT.equals(mottattHendelse.type())) {
-            task.setProperty(MottaFraKabalTask.FEILOPPRETTET_TYPE_KEY, mottattHendelse.detaljer().behandlingFeilregistrert().type().name());
+        if (!KabalHendelse.BehandlingEventType.BEHANDLING_FEILREGISTRERT.equals(mottattHendelse.type())) {
+            var avsluttetDetaljer = velgAvsluttetDetaljer(mottattHendelse);
+            var utfall = Optional.ofNullable(avsluttetDetaljer).map(KabalHendelse.AvsluttetDetaljer::utfall);
+            utfall.ifPresent(u -> task.setProperty(MottaFraKabalTask.UTFALL_KEY, u.name()));
+            Optional.ofNullable(avsluttetDetaljer).map(KabalHendelse.AvsluttetDetaljer::journalpostReferanser).orElseGet(List::of)
+                .stream().findFirst()
+                .ifPresent(journalpost -> task.setProperty(MottaFraKabalTask.JOURNALPOST_KEY, journalpost));
+            if (!KabalHendelse.BehandlingEventType.KLAGEBEHANDLING_AVSLUTTET.equals(mottattHendelse.type())) {
+                opprettVurderKonsekvens(behandling, utfall);
+            }
         }
         taskTjeneste.lagre(task);
+    }
 
-        if (KabalHendelse.BehandlingEventType.ANKE_I_TRYGDERETTENBEHANDLING_OPPRETTET.equals(mottattHendelse.type()) &&
-            KabalUtfall.DELVIS_MEDHOLD.equals(mottattHendelse.detaljer().ankeITrygderettenbehandlingOpprettet().utfall())) {
-            opprettVurderKonsekvens(behandling, VKY_DELVIS_TEKST);
-        }
+    private KabalHendelse.AvsluttetDetaljer velgAvsluttetDetaljer(KabalHendelse mottattHendelse) {
+        var detaljer = mottattHendelse.detaljer();
+        return switch (mottattHendelse.type()) {
+            case KLAGEBEHANDLING_AVSLUTTET -> detaljer.klagebehandlingAvsluttet();
+            case ANKEBEHANDLING_AVSLUTTET -> detaljer.ankebehandlingAvsluttet();
+            case BEHANDLING_FEILREGISTRERT -> null;
+            case BEHANDLING_ETTER_TRYGDERETTEN_OPPHEVET_AVSLUTTET -> detaljer.behandlingEtterTrygderettenOpphevetAvsluttet();
+            case OMGJOERINGSKRAVBEHANDLING_AVSLUTTET -> detaljer.omgjoeringskravbehandlingAvsluttet();
+            case GJENOPPTAKSBEHANDLING_AVSLUTTET -> detaljer.gjenopptaksbehandlingAvsluttet();
+        };
     }
 
     private Behandling finnRelevantBehandling(KabalHendelse mottattHendelse) {
@@ -161,29 +138,30 @@ public class KabalHendelseHåndterer implements KafkaMessageHandler.KafkaStringM
             LOG.warn("KABAL har sendt hendelse med ukjent kildeReferanse hendelse={}", mottattHendelse);
             return null;
         }
-        // Henlagt omgjøringskrav/begjæring har ingen behandling hos oss, de andre variantene skal ha en klage eller anke
-        if (KabalHendelse.BehandlingEventType.BEHANDLING_FEILREGISTRERT.equals(mottattHendelse.type())
-            && IKKE_RELEVANTE_FEILREGISTRERINGER.contains(mottattHendelse.detaljer().behandlingFeilregistrert().type())) {
-            LOG.info("KABAL henlagt omgjøringskrav/begjæring hendelse={}", mottattHendelse);
-            return null;
+        // Henlagt/feilregistrert kun relevant for åpne klager. Ingen oppgave/historikk for øvrige typer
+        if (KabalHendelse.BehandlingEventType.BEHANDLING_FEILREGISTRERT.equals(mottattHendelse.type())) {
+            if (!KabalHendelse.BehandlingType.KLAGE.equals(mottattHendelse.detaljer().behandlingFeilregistrert().type())) {
+                LOG.info("KABAL henlagt anke/omgjøringskrav/gjenopptaksbegjæring hendelse={}", mottattHendelse);
+                return null;
+            }
+            if (behandling.erSaksbehandlingAvsluttet()) {
+                LOG.info("KABAL henlagt avsluttet klagebehandling hendelse={}", mottattHendelse);
+                return null;
+            }
         }
-        // Sjekk om finnes matchende klage eller anke - evt ugyldig kildereferanse
+        // Sjekk om finnes matchende klage med resultat - evt ugyldig kildereferanse
         if (BehandlingType.KLAGE.equals(behandling.getType()) && klageRepository.hentKlageResultatHvisEksisterer(behandling.getId()).isEmpty()) {
             LOG.warn("KABAL mottatt hendelse for klage uten klageresultat hendelse={}", mottattHendelse);
-            return null;
-        } else if (BehandlingType.ANKE.equals(behandling.getType()) && ankeRepository.hentAnkeResultat(behandling.getId()).isEmpty()) {
-            LOG.warn("KABAL mottatt hendelse for anke uten resultat hendelse={}", mottattHendelse);
-            return null;
-        } else if (!BehandlingType.KLAGE.equals(behandling.getType()) && !BehandlingType.ANKE.equals(behandling.getType())) {
-            LOG.warn("KABAL mottatt hendelse for behandling som ikke er klage eller anke hendelse={} type={}", mottattHendelse, behandling.getType());
             return null;
         }
         return behandling;
     }
 
-    private void opprettVurderKonsekvens(Behandling behandling, String beskrivelse) {
+    private void opprettVurderKonsekvens(Behandling behandling, Optional<KabalUtfall> utfall) {
         var sisteYtelseEnhet = behandlingRepository.hentSisteYtelsesBehandlingForFagsakId(behandling.getFagsakId())
             .map(Behandling::getBehandlendeEnhet).orElse(null);
+        var utfallTekst = utfall.map(KabalUtfall::name).orElse("ukjent").replace("_", " ").toLowerCase();
+        var beskrivelse = "Vedtaket er omgjort i ankebehandling med utfall: %s. Opprett en ny behandling.".formatted(utfallTekst);
         var opprettOppgave = ProsessTaskData.forProsessTask(OpprettOppgaveVurderKonsekvensTask.class);
         opprettOppgave.setProperty(OpprettOppgaveVurderKonsekvensTask.KEY_BEHANDLENDE_ENHET, sisteYtelseEnhet);
         opprettOppgave.setProperty(OpprettOppgaveVurderKonsekvensTask.KEY_BESKRIVELSE, beskrivelse);

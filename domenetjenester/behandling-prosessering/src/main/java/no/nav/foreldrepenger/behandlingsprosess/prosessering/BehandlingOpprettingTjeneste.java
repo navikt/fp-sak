@@ -56,11 +56,6 @@ public class BehandlingOpprettingTjeneste {
         return opprettBehandling(fagsak, behandlingType, enhet, årsak, false);
     }
 
-    public Behandling opprettBehandlingVedKlageinstans(Fagsak fagsak, BehandlingType behandlingType) {
-        var enhet = BehandlendeEnhetTjeneste.getKlageInstans();
-        return opprettBehandling(fagsak, behandlingType, enhet, BehandlingÅrsakType.UDEFINERT, true);
-    }
-
     public Behandling opprettBehandling(Fagsak fagsak, BehandlingType behandlingType, BehandlingÅrsakType årsak) {
         var enhet = enhetTjeneste.finnBehandlendeEnhetFor(fagsak);
         return opprettBehandling(fagsak, behandlingType, enhet, årsak, true);
