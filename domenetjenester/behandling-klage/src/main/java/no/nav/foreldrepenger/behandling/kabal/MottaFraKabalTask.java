@@ -22,10 +22,8 @@ import no.nav.foreldrepenger.behandlingsprosess.prosessering.BehandlingProsesser
 import no.nav.foreldrepenger.behandlingsprosess.prosessering.HenleggBehandlingTjeneste;
 import no.nav.foreldrepenger.domene.typer.JournalpostId;
 import no.nav.foreldrepenger.produksjonsstyring.behandlingenhet.BehandlendeEnhetTjeneste;
-import no.nav.foreldrepenger.produksjonsstyring.oppgavebehandling.task.OpprettOppgaveVurderKonsekvensTask;
 import no.nav.vedtak.felles.prosesstask.api.ProsessTask;
 import no.nav.vedtak.felles.prosesstask.api.ProsessTaskData;
-import no.nav.vedtak.felles.prosesstask.api.ProsessTaskTjeneste;
 
 @ApplicationScoped
 @ProsessTask(value = "kabal.mottafrakabal", prioritet = 2, maxFailedRuns = 1)
@@ -44,7 +42,6 @@ public class MottaFraKabalTask extends BehandlingProsessTask {
     private BehandlingskontrollTjeneste behandlingskontrollTjeneste;
     private BehandlingProsesseringTjeneste behandlingProsesseringTjeneste;
     private BehandlendeEnhetTjeneste behandlendeEnhetTjeneste;
-    private ProsessTaskTjeneste prosessTaskTjeneste;
     private HenleggBehandlingTjeneste henleggBehandlingTjeneste;
     private KabalTjeneste kabalTjeneste;
 
@@ -57,7 +54,6 @@ public class MottaFraKabalTask extends BehandlingProsessTask {
                              BehandlingskontrollTjeneste behandlingskontrollTjeneste,
                              BehandlingProsesseringTjeneste behandlingProsesseringTjeneste,
                              BehandlendeEnhetTjeneste behandlendeEnhetTjeneste,
-                             ProsessTaskTjeneste prosessTaskTjeneste,
                              HenleggBehandlingTjeneste henleggBehandlingTjeneste,
                              KabalTjeneste kabalTjeneste) {
         super(repositoryProvider.getBehandlingLåsRepository());
@@ -68,7 +64,6 @@ public class MottaFraKabalTask extends BehandlingProsessTask {
         this.behandlingskontrollTjeneste = behandlingskontrollTjeneste;
         this.behandlingProsesseringTjeneste = behandlingProsesseringTjeneste;
         this.behandlendeEnhetTjeneste = behandlendeEnhetTjeneste;
-        this.prosessTaskTjeneste = prosessTaskTjeneste;
     }
 
     @Override
@@ -83,7 +78,7 @@ public class MottaFraKabalTask extends BehandlingProsessTask {
         } else if (KabalHendelse.BehandlingEventType.BEHANDLING_FEILREGISTRERT.equals(hendelsetype)) {
             henleggFeilopprettet(behandlingId, ref);
         } else {
-            annenHendelse(prosessTaskData, hendelsetype, behandlingId);
+            annenHendelse(prosessTaskData, behandlingId);
         }
     }
 
@@ -123,31 +118,16 @@ public class MottaFraKabalTask extends BehandlingProsessTask {
             .ifPresent(j -> kabalTjeneste.lagHistorikkinnslagForBrevSendt(klageBehandling, j));
     }
 
-    private void annenHendelse(ProsessTaskData prosessTaskData, KabalHendelse.BehandlingEventType hendelsetype, Long behandlingId) {
+    private void annenHendelse(ProsessTaskData prosessTaskData, Long behandlingId) {
         var kabalUtfall = Optional.ofNullable(prosessTaskData.getPropertyValue(UTFALL_KEY))
             .map(KabalUtfall::valueOf)
             .orElseThrow(() -> new IllegalStateException("Utviklerfeil: Kabal anke mm avsluttet men mangler utfall"));
-        var utfallTekst = kabalUtfall.name().toLowerCase().replace("_", " ");
         var behandling = behandlingRepository.hentBehandling(behandlingId);
         var journalpostId = Optional.ofNullable(prosessTaskData.getPropertyValue(JOURNALPOST_KEY)).map(JournalpostId::new);
         if (KabalUtfall.RETUR.equals(kabalUtfall)) {
             throw new IllegalStateException("KABAL sender ankeutfall RETUR sak " + behandling.getSaksnummer().getVerdi());
         }
-        opprettVurderKonsekvens(behandling, utfallTekst);
         kabalTjeneste.opprettHistorikkinnslagAnkerelatert(behandling, kabalUtfall, journalpostId);
-    }
-
-    // TODO: Fjerne etter at eksisterende task ferdig.
-    private void opprettVurderKonsekvens(Behandling behandling, String utfallTekst) {
-        var sisteYtelseEnhet = behandlingRepository.hentSisteYtelsesBehandlingForFagsakId(behandling.getFagsakId())
-            .map(Behandling::getBehandlendeEnhet).orElse(null);
-        var beskrivelse = "Vedtaket er omgjort i ankebehandling med utfall: %s. Opprett en ny behandling.".formatted(utfallTekst);
-        var opprettOppgave = ProsessTaskData.forProsessTask(OpprettOppgaveVurderKonsekvensTask.class);
-        opprettOppgave.setProperty(OpprettOppgaveVurderKonsekvensTask.KEY_BEHANDLENDE_ENHET, sisteYtelseEnhet);
-        opprettOppgave.setProperty(OpprettOppgaveVurderKonsekvensTask.KEY_BESKRIVELSE, beskrivelse);
-        opprettOppgave.setProperty(OpprettOppgaveVurderKonsekvensTask.KEY_PRIORITET, OpprettOppgaveVurderKonsekvensTask.PRIORITET_HØY);
-        opprettOppgave.setFagsak(behandling.getSaksnummer().getVerdi());
-        prosessTaskTjeneste.lagre(opprettOppgave);
     }
 
     private void henleggFeilopprettet(Long behandlingId, String ref) {
