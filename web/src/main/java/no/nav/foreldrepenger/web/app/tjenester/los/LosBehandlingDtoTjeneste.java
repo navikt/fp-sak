@@ -139,7 +139,8 @@ public class LosBehandlingDtoTjeneste {
             lagFagsakEgenskaperString(behandling.getFagsak()),
             fpUttak,
             behandlingsegenskaper,
-            null);
+            null,
+            behandling.getAnsvarligBeslutter());
     }
 
     private static Ytelse mapYtelse(Behandling behandling) {
