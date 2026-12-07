@@ -267,10 +267,11 @@ public class KlageRestTjeneste {
     private static KlageFormkravResultatDto mapKlageFormkravResultatDto(KlageFormkravEntitet klageFormkrav,
                                                                         Optional<Behandling> påklagdBehandling,
                                                                         FptilbakeRestKlient fptilbakeRestKlient) {
-        var paKlagdEksternBehandlingUuid = klageFormkrav.hentKlageResultat().getPåKlagdEksternBehandlingUuid();
-        Optional<TilbakeBehandlingDto> tilbakekrevingVedtakDto = påklagdBehandling.isPresent() ? Optional.empty() :
-            paKlagdEksternBehandlingUuid.flatMap(b -> hentPåklagdBehandlingIdForEksternApplikasjon(b, fptilbakeRestKlient));
-        var behandlingUuid = påklagdBehandling.map(Behandling::getUuid).orElseGet(() -> tilbakekrevingVedtakDto.map(TilbakeBehandlingDto::uuid).orElse(null));
+        var behandlingUuid = påklagdBehandling.map(Behandling::getUuid)
+            .or(() -> klageFormkrav.hentKlageResultat().getPåKlagdEksternBehandlingUuid() // Kan strengt tatt klare oss med denne uten å kalle
+                .flatMap(b -> hentPåklagdBehandlingIdForEksternApplikasjon(b, fptilbakeRestKlient))
+                .map(TilbakeBehandlingDto::uuid))
+            .orElse(null);
         return new KlageFormkravResultatDto(behandlingUuid,
             klageFormkrav.hentBegrunnelse(),
             klageFormkrav.erKlagerPart(),
