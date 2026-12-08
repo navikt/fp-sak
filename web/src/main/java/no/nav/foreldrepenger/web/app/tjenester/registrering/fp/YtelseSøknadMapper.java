@@ -317,7 +317,6 @@ public class YtelseSøknadMapper implements SøknadMapper {
             throw new IllegalArgumentException("Graderingsperioder må enten ha valgt at/fl/sn");
         }
         var gradering = new OverfoeringGradering();
-        gradering.setArbeidsforholdSomSkalGraderes(true);
         if (dto.getArbeidsgiverIdentifikator() != null) {
             gradering.setArbeidsgiver(mapArbeidsgiver(dto.getArbeidsgiverIdentifikator()));
         }
