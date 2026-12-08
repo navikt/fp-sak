@@ -74,7 +74,7 @@ class FastsettBeregningsgrunnlagATFLHistorikkKalkulusTjenesteTest {
         var perioder = List.of(new BeregningsgrunnlagPeriodeEndring(List.of(andelEndring),
             DatoIntervallEntitet.fraOgMedTilOgMed(STP, Tid.TIDENES_ENDE)));
         var bge = new BeregningsgrunnlagEndring(perioder);
-        var endringsaggregat = new OppdaterBeregningsgrunnlagResultat(bge, null, null, null, List.of());
+        var endringsaggregat = new OppdaterBeregningsgrunnlagResultat(bge, null, null, null, List.of(), null);
 
         var dto = new FastsettBeregningsgrunnlagATFLDto("begrunnelse", Collections.singletonList(new InntektPrAndelDto(OVERSTYRT_PR_AR, 1L)), null);
 
@@ -107,7 +107,7 @@ class FastsettBeregningsgrunnlagATFLHistorikkKalkulusTjenesteTest {
         var perioder = List.of(new BeregningsgrunnlagPeriodeEndring(List.of(andelEndring),
             DatoIntervallEntitet.fraOgMedTilOgMed(STP, Tid.TIDENES_ENDE)));
         var bge = new BeregningsgrunnlagEndring(perioder);
-        var endringsaggregat = new OppdaterBeregningsgrunnlagResultat(bge, null, null, null, List.of());
+        var endringsaggregat = new OppdaterBeregningsgrunnlagResultat(bge, null, null, null, List.of(), null);
 
         var dto = new FastsettBeregningsgrunnlagATFLDto("begrunnelse", FRILANSER_INNTEKT);
 

@@ -83,7 +83,7 @@ class FordelBeregningsgrunnlagHistorikkKalkulusTjenesteTest {
         var perioder = List.of(new BeregningsgrunnlagPeriodeEndring(List.of(andelEndring),
             DatoIntervallEntitet.fraOgMedTilOgMed(fom, tom)));
         var bge = new BeregningsgrunnlagEndring(perioder);
-        var endringsaggregat = new OppdaterBeregningsgrunnlagResultat(bge, null, null, null, List.of());
+        var endringsaggregat = new OppdaterBeregningsgrunnlagResultat(bge, null, null, null, List.of(), null);
 
         var dto = lagFordelBeregningsgrunnlagDto();
         var param = new AksjonspunktOppdaterParameter(BehandlingReferanse.fra(behandling), dto);
