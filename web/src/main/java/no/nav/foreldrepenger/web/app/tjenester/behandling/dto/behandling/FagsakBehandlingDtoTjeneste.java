@@ -17,6 +17,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import no.nav.foreldrepenger.behandling.BehandlingReferanse;
+import no.nav.foreldrepenger.behandling.klage.KlageVurderingTjeneste;
 import no.nav.foreldrepenger.behandling.revurdering.RevurderingTjeneste;
 import no.nav.foreldrepenger.behandlingskontroll.FagsakYtelseTypeRef;
 import no.nav.foreldrepenger.behandlingslager.BaseEntitet;
@@ -27,6 +28,7 @@ import no.nav.foreldrepenger.behandlingslager.behandling.Behandlingsresultat;
 import no.nav.foreldrepenger.behandlingslager.behandling.BehandlingsresultatRepository;
 import no.nav.foreldrepenger.behandlingslager.behandling.aksjonspunkt.AksjonspunktDefinisjon;
 import no.nav.foreldrepenger.behandlingslager.behandling.dokument.BehandlingDokumentRepository;
+import no.nav.foreldrepenger.behandlingslager.behandling.klage.KlageResultatEntitet;
 import no.nav.foreldrepenger.behandlingslager.behandling.repository.BehandlingRepository;
 import no.nav.foreldrepenger.behandlingslager.behandling.repository.BehandlingRepositoryProvider;
 import no.nav.foreldrepenger.behandlingslager.behandling.søknad.SøknadEntitet;
@@ -72,6 +74,7 @@ public class FagsakBehandlingDtoTjeneste {
     private UttakTjeneste uttakTjeneste;
     private FagsakBehandlingOperasjonerDtoTjeneste behandlingOperasjonerDtoTjeneste;
     private DokumentBehandlingTjeneste dokumentBehandlingTjeneste;
+    private KlageVurderingTjeneste klageVurderingTjeneste;
 
     @Inject
     public FagsakBehandlingDtoTjeneste(BehandlingRepositoryProvider repositoryProvider,
@@ -82,7 +85,8 @@ public class FagsakBehandlingDtoTjeneste {
                                        KontrollDtoTjeneste kontrollDtoTjeneste,
                                        UttakTjeneste uttakTjeneste,
                                        FagsakBehandlingOperasjonerDtoTjeneste behandlingOperasjonerDtoTjeneste,
-                                       DokumentBehandlingTjeneste dokumentBehandlingTjeneste) {
+                                       DokumentBehandlingTjeneste dokumentBehandlingTjeneste,
+                                       KlageVurderingTjeneste klageVurderingTjeneste) {
 
         this.søknadRepository = repositoryProvider.getSøknadRepository();
         this.skjæringstidspunktTjeneste = skjæringstidspunktTjeneste;
@@ -96,6 +100,7 @@ public class FagsakBehandlingDtoTjeneste {
         this.uttakTjeneste = uttakTjeneste;
         this.behandlingOperasjonerDtoTjeneste = behandlingOperasjonerDtoTjeneste;
         this.dokumentBehandlingTjeneste = dokumentBehandlingTjeneste;
+        this.klageVurderingTjeneste = klageVurderingTjeneste;
     }
 
     FagsakBehandlingDtoTjeneste() {
@@ -130,7 +135,7 @@ public class FagsakBehandlingDtoTjeneste {
         var behandlingHenlagt = getBehandlingsResultatType(behandlingsresultat).erHenlagt();
         var fristDatoBehandlingPåVent = getFristDatoBehandlingPåVent(behandling).orElse(null);
         var behandlingÅrsaker = lagBehandlingÅrsakDto(behandling);
-        List<VilkårDto> vilkår = !erAktivPapirsøknad ? VilkårDtoMapper.lagVilkarDto(behandling, behandlingsresultat) : List.of();
+        List<VilkårDto> vilkår = erAktivPapirsøknad ? List.of() : VilkårDtoMapper.lagVilkarDto(behandling, behandlingsresultat);
         var ansvarligSaksbehandler = behandling.getAnsvarligSaksbehandler();
         var brDto = lagBehandlingsresultatDto(behandling, behandlingsresultat).orElse(null);
         var førsteÅrsak = førsteÅrsak(behandling).orElse(null);
@@ -146,10 +151,12 @@ public class FagsakBehandlingDtoTjeneste {
         var links = lagLinks(behandling, uuidDto);
         var opprettet = behandling.getOpprettetTidspunkt();
         var språkkode = getSpråkkode(behandling);
+        var klageTilbakekreving = BehandlingType.KLAGE.equals(type) && klageVurderingTjeneste.hentKlageResultatHvisEksisterer(behandling)
+            .flatMap(KlageResultatEntitet::getPåKlagdEksternBehandlingUuid).isPresent();
 
         return new FagsakBehandlingDto(uuid, behandlingTillatteOperasjoner, brevmaler, totrinnskontrollÅrsaker, aksjonspunktDto, kontrollresultatDto,
             ugunstAksjonspunkt, ansvarligSaksbehandler, behandling.getAvsluttetDato(), førsteÅrsak, erBehandlingMedGjeldendeVedtak, opprettet,
-            toTrinnsBehandling, versjon, type, status, behandlendeEnhetId, erAktivPapirsøknad, behandlendeEnhetNavn,
+            toTrinnsBehandling, versjon, type, klageTilbakekreving, status, behandlendeEnhetId, erAktivPapirsøknad, behandlendeEnhetNavn,
             behandlingHenlagt, språkkode, behandlingPåVent, brDto, behandlingÅrsaker, vilkår, fristDatoBehandlingPåVent, links);
     }
 

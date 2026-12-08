@@ -49,6 +49,7 @@ public class OpptjeningDtoTjeneste {
         var fastsattOpptjening = forSaksbehandlingTjeneste.hentOpptjeningHvisFinnes(behandlingId);
 
         var resultat = new OpptjeningDto();
+        resultat.setHarAktivitetSomKanGiOpptjening(fastsattOpptjening.map(Opptjening::harAktivitetSomKanGiOpptjening).orElse(false));
         fastsattOpptjening.filter(Opptjening::getAktiv).ifPresent(fastsatt ->
             resultat.setFastsattOpptjening(new FastsattOpptjeningDto(fastsatt.getFom(), fastsatt.getTom(),
                 mapFastsattOpptjening(fastsatt), MergeOverlappendePeriodeHjelp.mergeOverlappenePerioder(fastsatt.getOpptjeningAktivitet()))));

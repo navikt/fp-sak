@@ -12,24 +12,20 @@ public record KabalHendelse(UUID eventId,
                             BehandlingDetaljer detaljer) {
 
     public enum BehandlingEventType {
-        BEHANDLING_FEILREGISTRERT, KLAGEBEHANDLING_AVSLUTTET,
-        ANKEBEHANDLING_OPPRETTET, ANKE_I_TRYGDERETTENBEHANDLING_OPPRETTET, ANKEBEHANDLING_AVSLUTTET,
+        KLAGEBEHANDLING_AVSLUTTET,
+        ANKEBEHANDLING_AVSLUTTET,
+        BEHANDLING_FEILREGISTRERT,
         BEHANDLING_ETTER_TRYGDERETTEN_OPPHEVET_AVSLUTTET,
-        OMGJOERINGSKRAVBEHANDLING_AVSLUTTET, GJENOPPTAKSBEHANDLING_AVSLUTTET
+        OMGJOERINGSKRAVBEHANDLING_AVSLUTTET,
+        GJENOPPTAKSBEHANDLING_AVSLUTTET
     }
 
     public record BehandlingDetaljer(AvsluttetDetaljer klagebehandlingAvsluttet,
-                                     AnkebehandlingOpprettetDetaljer ankebehandlingOpprettet,
-                                     AnkeITrygderettenbehandlingOpprettetDetaljer ankeITrygderettenbehandlingOpprettet,
                                      AvsluttetDetaljer ankebehandlingAvsluttet,
+                                     BehandlingFeilregistrertDetaljer behandlingFeilregistrert,
                                      AvsluttetDetaljer behandlingEtterTrygderettenOpphevetAvsluttet,
                                      AvsluttetDetaljer omgjoeringskravbehandlingAvsluttet,
-                                     BehandlingFeilregistrertDetaljer behandlingFeilregistrert,
                                      AvsluttetDetaljer gjenopptaksbehandlingAvsluttet) {}
-
-    public record AnkebehandlingOpprettetDetaljer(LocalDateTime mottattKlageinstans) {}
-
-    public record AnkeITrygderettenbehandlingOpprettetDetaljer(LocalDateTime sendtTilTrygderetten, KabalUtfall utfall) {}
 
     public record AvsluttetDetaljer(LocalDateTime avsluttet, KabalUtfall utfall, List<String> journalpostReferanser) {}
 

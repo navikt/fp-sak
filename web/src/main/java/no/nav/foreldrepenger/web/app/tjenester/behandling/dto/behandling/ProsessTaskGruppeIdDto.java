@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Size;
 public class ProsessTaskGruppeIdDto {
 
     @Size(min = 1, max = 250)
-    @Pattern(regexp = "[a-zA-Z0-9-.]+")
+    @Pattern(regexp = "[a-zA-Z0-9_.-]+")
     private String gruppe;
 
     public ProsessTaskGruppeIdDto() {

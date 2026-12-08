@@ -2,22 +2,15 @@ package no.nav.foreldrepenger.behandling.kabal;
 
 import static no.nav.foreldrepenger.behandlingslager.behandling.historikk.HistorikkinnslagLinjeBuilder.fraTilEquals;
 
-import java.time.LocalDate;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import no.nav.foreldrepenger.behandling.anke.AnkeVurderingTjeneste;
 import no.nav.foreldrepenger.behandling.klage.KlageVurderingTjeneste;
 import no.nav.foreldrepenger.behandlingslager.behandling.Behandling;
 import no.nav.foreldrepenger.behandlingslager.behandling.BehandlingType;
-import no.nav.foreldrepenger.behandlingslager.behandling.anke.AnkeResultatEntitet;
-import no.nav.foreldrepenger.behandlingslager.behandling.anke.AnkeVurdering;
-import no.nav.foreldrepenger.behandlingslager.behandling.anke.AnkeVurderingOmgjør;
-import no.nav.foreldrepenger.behandlingslager.behandling.anke.AnkeVurderingResultatEntitet;
 import no.nav.foreldrepenger.behandlingslager.behandling.historikk.HistorikkAktør;
 import no.nav.foreldrepenger.behandlingslager.behandling.historikk.Historikkinnslag;
 import no.nav.foreldrepenger.behandlingslager.behandling.historikk.HistorikkinnslagRepository;
@@ -41,7 +34,6 @@ import no.nav.foreldrepenger.produksjonsstyring.behandlingenhet.BehandlendeEnhet
 @ApplicationScoped
 public class KabalTjeneste {
 
-    private AnkeVurderingTjeneste ankeVurderingTjeneste;
     private KlageVurderingTjeneste klageVurderingTjeneste;
     private BehandlingRepository behandlingRepository;
     private KabalDokumenter kabalDokumenter;
@@ -61,12 +53,10 @@ public class KabalTjeneste {
                          BehandlingRepository behandlingRepository,
                          KabalDokumenter kabalDokumenter,
                          VergeRepository vergeRepository,
-                         AnkeVurderingTjeneste ankeVurderingTjeneste,
                          KlageVurderingTjeneste klageVurderingTjeneste,
                          BehandlendeEnhetTjeneste behandlendeEnhetTjeneste,
                          HistorikkinnslagRepository historikkinnslagRepository) {
         this.personinfoAdapter = personinfoAdapter;
-        this.ankeVurderingTjeneste = ankeVurderingTjeneste;
         this.klageVurderingTjeneste = klageVurderingTjeneste;
         this.behandlingRepository = behandlingRepository;
         this.kabalDokumenter = kabalDokumenter;
@@ -78,7 +68,7 @@ public class KabalTjeneste {
 
     public void sendKlageTilKabal(Behandling klageBehandling, KlageHjemmel hjemmel) {
         if (!BehandlingType.KLAGE.equals(klageBehandling.getType())) {
-            throw new IllegalArgumentException("Utviklerfeil: Prøver sende noe annet enn klage/anke til Kabal!");
+            throw new IllegalArgumentException("Utviklerfeil: Prøver sende noe annet enn klage til Kabal!");
         }
         var resultat = klageVurderingTjeneste.hentKlageVurderingResultat(klageBehandling, KlageVurdertAv.NFP).orElseThrow();
         var brukHjemmel = Optional.ofNullable(hjemmel)
@@ -104,34 +94,6 @@ public class KabalTjeneste {
         opprettHistorikkinnslagKlage(behandling, utfall);
     }
 
-    /**
-     * Det er en del mulige scenarier her:
-     * - TR-behandling (sendtTryderetten != null): Sette ankevurdering og sendtTrygderettenDato
-     * - Avsluttet (sendtTrygdretten == null)
-     *    o Dersom avr.ankevurdering og avr.sendt_trygderetten er satt - lagre tr-vurdering
-     *    o Dersom avr.sendt_trygderetten ikke satt - lagre ankevurdering avhengig
-     */
-    public void lagreAnkeUtfallFraKabal(Behandling behandling, KabalUtfall utfall, LocalDate sendtTrygderetten) {
-        var gjeldendeAnkeVurdering = ankeVurderingTjeneste.hentAnkeVurderingResultat(behandling)
-            .map(AnkeVurderingResultatEntitet::getAnkeVurdering)
-            .filter(av -> !AnkeVurdering.UDEFINERT.equals(av));
-        var gjeldendeSendtTrygderetten = ankeVurderingTjeneste.hentAnkeVurderingResultat(behandling)
-            .map(AnkeVurderingResultatEntitet::getSendtTrygderettDato);
-        var builder = ankeVurderingTjeneste.hentAnkeVurderingResultatBuilder(behandling);
-        // OBS det kan forekomme flere oversendelser til Trygderetten (retur-tilfelle). Oppdater vurdering. Behold tidligste oversendelsesdato
-        // Denne er essensiell for AnkeMerknaderSteg
-        if (sendtTrygderetten != null && (gjeldendeSendtTrygderetten.isEmpty() || sendtTrygderetten.isBefore(gjeldendeSendtTrygderetten.get()))) {
-            builder.medSendtTrygderettDato(sendtTrygderetten);
-        }
-        if (sendtTrygderetten == null && gjeldendeAnkeVurdering.isPresent() && gjeldendeSendtTrygderetten.isPresent()) {
-            builder.medTrygderettVurdering(ankeVurderingFraUtfall(utfall)).medTrygderettVurderingOmgjør(ankeVurderingOmgjørFraUtfall(utfall));
-        } else {
-            builder.medAnkeVurdering(ankeVurderingFraUtfall(utfall)).medAnkeVurderingOmgjør(ankeVurderingOmgjørFraUtfall(utfall));
-        }
-        ankeVurderingTjeneste.oppdaterBekreftetVurderingAksjonspunkt(behandling, builder);
-        opprettHistorikkinnslagAnke(behandling, utfall);
-    }
-
     public void fjerneKabalFlagg(Behandling behandling) {
         klageVurderingTjeneste.oppdaterKlageMedKabalReferanse(behandling.getId(), null);
     }
@@ -139,49 +101,7 @@ public class KabalTjeneste {
     public void settKabalReferanse(Behandling behandling, String kabalReferanse) {
         if (BehandlingType.KLAGE.equals(behandling.getType())) {
             klageVurderingTjeneste.oppdaterKlageMedKabalReferanse(behandling.getId(), kabalReferanse);
-        } else if (BehandlingType.ANKE.equals(behandling.getType())) {
-            ankeVurderingTjeneste.oppdaterAnkeMedKabalReferanse(behandling.getId(), kabalReferanse);
-        } else {
-            throw new IllegalArgumentException("Utviklerfeil: Kabaloppdatering av behandling med feil type " + behandling.getId());
         }
-    }
-
-    public void opprettNyttAnkeResultat(Behandling ankeBehandling, String ref, Behandling klageBehandling) {
-        ankeVurderingTjeneste.hentAnkeResultat(ankeBehandling); // Vil opprette dersom mangler
-        ankeVurderingTjeneste.oppdaterAnkeMedKabalReferanse(ankeBehandling.getId(), ref);
-        ankeVurderingTjeneste.oppdaterAnkeMedPåanketKlage(ankeBehandling, klageBehandling.getId());
-    }
-
-    public Optional<Behandling> finnAnkeBehandling(Long behandlingId, String kabalReferanse) {
-        var behandling = behandlingRepository.hentBehandling(behandlingId);
-        if (BehandlingType.KLAGE.equals(behandling.getType())) {
-            // Knoteri fra Kabal
-            // - AnkeOpprettet kommer med en kabalref og en direkte AnkeAvsluttet har samme kabalRef
-            // - AnkeOpprettet kommer med en kabalref og AnkeTrygderett vil komme med en ny kabalRef - som presumptivt kommer i AnkeAvsluttet
-            var alleÅpneAnker = behandlingRepository.hentAbsoluttAlleBehandlingerForFagsak(behandling.getFagsakId()).stream()
-                .filter(b -> BehandlingType.ANKE.equals(b.getType()))
-                .filter(b -> !b.erSaksbehandlingAvsluttet())
-                .toList();
-            return alleÅpneAnker.stream()
-                .filter(b -> ankeVurderingTjeneste.hentAnkeResultat(b).getPåAnketKlageBehandlingId().filter(k -> k.equals(behandlingId)).isPresent())
-                .findFirst()
-                .or(() -> alleÅpneAnker.stream()
-                    .filter(b -> {
-                        var resultatReferanse = ankeVurderingTjeneste.hentAnkeResultat(b).getKabalReferanse();
-                        return resultatReferanse == null || Objects.equals(kabalReferanse, resultatReferanse);
-                    })
-                    .findFirst());
-        } else if (BehandlingType.ANKE.equals(behandling.getType())) {
-            return Optional.of(behandling);
-        } else {
-            return Optional.empty();
-        }
-    }
-
-    public boolean gjelderÅpenAnkeDenneKlagen(Behandling ankeBehandling, Behandling klageBehandling) {
-        var påAnketKlageForAnke = ankeVurderingTjeneste.hentAnkeResultatHvisEksisterer(ankeBehandling)
-            .flatMap(AnkeResultatEntitet::getPåAnketKlageBehandlingId).orElse(null);
-        return Objects.equals(påAnketKlageForAnke, klageBehandling.getId());
     }
 
     private String utledEnhet(Fagsak fagsak) {
@@ -229,17 +149,17 @@ public class KabalTjeneste {
         historikkinnslagRepository.lagre(historikkinnslag);
     }
 
-    private void opprettHistorikkinnslagAnke(Behandling behandling, KabalUtfall utfall) {
-        var ankeVurdering = ankeVurderingFraUtfall(utfall);
-        var ankeVurderingOmgjør = ankeVurderingOmgjørFraUtfall(utfall);
-        var resultat = AnkeVurderingTjeneste.konverterAnkeVurderingTilResultatTekst(ankeVurdering, ankeVurderingOmgjør);
+    public void opprettHistorikkinnslagAnkerelatert(Behandling behandling, KabalUtfall utfall, Optional<JournalpostId> journalpostId) {
+        var dokumentlenker = journalpostId.map(kabalDokumenter::lagDokumentLinkForAnkeBrev).map(List::of).orElse(List.of());
+        var utfallstekst = "Utfall: " + utfall.name().replace("_", " ").toLowerCase();
 
         var historikkinnslag = new Historikkinnslag.Builder()
             .medAktør(HistorikkAktør.VEDTAKSLØSNINGEN)
             .medBehandlingId(behandling.getId())
             .medFagsakId(behandling.getFagsakId())
             .medTittel("Ankebehandling")
-            .addLinje(fraTilEquals("Anke resultat", null, resultat))
+            .addLinje(utfallstekst)
+            .medDokumenter(dokumentlenker)
             .build();
         historikkinnslagRepository.lagre(historikkinnslag);
     }
@@ -264,27 +184,8 @@ public class KabalTjeneste {
         };
     }
 
-    private AnkeVurdering ankeVurderingFraUtfall(KabalUtfall utfall) {
-        return switch (utfall) {
-            case STADFESTELSE, INNSTILLING_STADFESTELSE -> AnkeVurdering.ANKE_STADFESTE_YTELSESVEDTAK;
-            case AVVIST, INNSTILLING_AVVIST -> AnkeVurdering.ANKE_AVVIS;
-            case OPPHEVET -> AnkeVurdering.ANKE_OPPHEVE_OG_HJEMSENDE;
-            case MEDHOLD, DELVIS_MEDHOLD, UGUNST -> AnkeVurdering.ANKE_OMGJOER;
-            case RETUR, TRUKKET, HENLAGT, HEVET, MEDHOLD_ETTER_FVL_35, GJENOPPTATT_OPPHEVET,
-                 GJENOPPTATT_DELVIS_ELLER_FULLT_MEDHOLD -> throw new IllegalStateException("Utviklerfeil forsøker lagre anke med utfall " + utfall);
-        };
-    }
-
-    private AnkeVurderingOmgjør ankeVurderingOmgjørFraUtfall(KabalUtfall utfall) {
-        return switch (utfall) {
-            case MEDHOLD -> AnkeVurderingOmgjør.ANKE_TIL_GUNST;
-            case DELVIS_MEDHOLD -> AnkeVurderingOmgjør.ANKE_DELVIS_OMGJOERING_TIL_GUNST;
-            case UGUNST -> AnkeVurderingOmgjør.ANKE_TIL_UGUNST;
-            default -> AnkeVurderingOmgjør.UDEFINERT;
-        };
-    }
-
     public void lagHistorikkinnslagForBrevSendt(Behandling behandling, JournalpostId journalpostId) {
         kabalDokumenter.lagHistorikkinnslagForBrevSendt(behandling, journalpostId);
     }
+
 }

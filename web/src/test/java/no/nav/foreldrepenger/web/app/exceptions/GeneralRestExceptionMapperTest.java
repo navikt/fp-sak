@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.Isolated;
 
 import ch.qos.logback.classic.Level;
 import no.nav.foreldrepenger.validering.FeltFeilDto;
@@ -22,6 +23,8 @@ import no.nav.vedtak.feil.Feilkode;
 import no.nav.vedtak.log.util.MemoryAppender;
 import no.nav.vedtak.server.rest.GeneralRestExceptionMapper;
 
+// Må kjøre isolert ved parallell JUnit 5-kjøring: MemoryAppender.sniff caster SLF4J-logger til Logback og feiler hvis Logback initialiseres samtidig på en annen tråd
+@Isolated
 @Execution(ExecutionMode.SAME_THREAD)
 class GeneralRestExceptionMapperTest {
 

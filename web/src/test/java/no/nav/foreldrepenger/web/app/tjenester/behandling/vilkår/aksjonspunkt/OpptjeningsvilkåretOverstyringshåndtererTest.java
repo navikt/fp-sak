@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDate;
+import java.time.Period;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -13,9 +14,13 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
 import no.nav.foreldrepenger.behandling.aksjonspunkt.OverstyringAksjonspunktDto;
+import no.nav.foreldrepenger.behandlingslager.behandling.Behandling;
 import no.nav.foreldrepenger.behandlingslager.behandling.BehandlingStegType;
 import no.nav.foreldrepenger.behandlingslager.behandling.aksjonspunkt.AksjonspunktDefinisjon;
 import no.nav.foreldrepenger.behandlingslager.behandling.aksjonspunkt.AksjonspunktStatus;
+import no.nav.foreldrepenger.behandlingslager.behandling.opptjening.OpptjeningAktivitet;
+import no.nav.foreldrepenger.behandlingslager.behandling.opptjening.OpptjeningAktivitetKlassifisering;
+import no.nav.foreldrepenger.behandlingslager.behandling.opptjening.OpptjeningAktivitetType;
 import no.nav.foreldrepenger.behandlingslager.behandling.repository.BehandlingLås;
 import no.nav.foreldrepenger.behandlingslager.behandling.repository.BehandlingRepositoryProvider;
 import no.nav.foreldrepenger.behandlingslager.behandling.vilkår.VilkårType;
@@ -118,5 +123,44 @@ class OpptjeningsvilkåretOverstyringshåndtererTest {
         //Act
         assertThatThrownBy(() -> aksjonspunktTjeneste.overstyrAksjonspunkter(dto, behandling, lås)).isInstanceOf(FunksjonellException.class)
             .hasMessage("FP-093923: Kan ikke overstyre vilkår. Det må være minst en aktivitet for at opptjeningsvilkåret skal kunne overstyres. Sett på vent til det er mulig og manuelt legge inn aktiviteter ved overstyring.");
+    }
+
+    @Test
+    void skal_feile_hvis_det_forsøkes_å_overstyre_med_kun_utenlandsk_arbeidsforhold() {
+        var behandling = lagBehandlingMedOpptjeningsaktivitet(OpptjeningAktivitetType.UTENLANDSK_ARBEIDSFORHOLD);
+        var lås = new BehandlingLås(behandling.getId());
+        Collection<OverstyringAksjonspunktDto> dto = Set.of(new OverstyringOpptjeningsvilkåretDto(true, "begrunnelse", "1035"));
+
+        assertThatThrownBy(() -> aksjonspunktTjeneste.overstyrAksjonspunkter(dto, behandling, lås)).isInstanceOf(FunksjonellException.class)
+            .hasMessageContaining("FP-093923");
+    }
+
+    @Test
+    void skal_kunne_overstyre_til_oppfylt_med_aktivitet_som_kan_gi_opptjening() {
+        var behandling = lagBehandlingMedOpptjeningsaktivitet(OpptjeningAktivitetType.ARBEID);
+        var lås = new BehandlingLås(behandling.getId());
+        Collection<OverstyringAksjonspunktDto> dto = Set.of(new OverstyringOpptjeningsvilkåretDto(true, "begrunnelse", "1035"));
+
+        aksjonspunktTjeneste.overstyrAksjonspunkter(dto, behandling, lås);
+
+        assertThat(behandling.getAksjonspunkter()).extracting("aksjonspunktDefinisjon")
+            .contains(AksjonspunktDefinisjon.OVERSTYRING_AV_OPPTJENINGSVILKÅRET);
+    }
+
+    private Behandling lagBehandlingMedOpptjeningsaktivitet(OpptjeningAktivitetType aktivitetType) {
+        var scenario = ScenarioFarSøkerForeldrepenger.forFødsel();
+        scenario.medSøknadHendelse().medFødselsDato(LocalDate.now().minusWeeks(2), 1);
+        scenario.leggTilAksjonspunkt(AksjonspunktDefinisjon.VURDER_PERIODER_MED_OPPTJENING, BehandlingStegType.VURDER_OPPTJENINGSVILKÅR);
+        scenario.leggTilVilkår(VilkårType.OPPTJENINGSVILKÅRET, VilkårUtfallType.IKKE_OPPFYLT);
+        scenario.lagre(repositoryProvider);
+        var behandling = scenario.getBehandling();
+
+        var tom = LocalDate.now().minusWeeks(2);
+        var fom = tom.minusMonths(10);
+        var opptjeningRepository = repositoryProvider.getOpptjeningRepository();
+        opptjeningRepository.lagreOpptjeningsperiode(behandling, fom, tom, false);
+        opptjeningRepository.lagreOpptjeningResultat(behandling, Period.ofMonths(10),
+            List.of(new OpptjeningAktivitet(fom, tom, aktivitetType, OpptjeningAktivitetKlassifisering.BEKREFTET_GODKJENT)));
+        return behandling;
     }
 }
