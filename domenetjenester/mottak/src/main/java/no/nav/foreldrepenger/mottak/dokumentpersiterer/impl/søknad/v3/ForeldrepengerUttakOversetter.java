@@ -35,9 +35,9 @@ import no.nav.vedtak.felles.xml.soeknad.endringssoeknad.v3.Endringssoeknad;
 import no.nav.vedtak.felles.xml.soeknad.foreldrepenger.v3.Foreldrepenger;
 import no.nav.vedtak.felles.xml.soeknad.kodeverk.v3.MorsAktivitetsTyper;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Gradering;
+import no.nav.vedtak.felles.xml.soeknad.uttak.v3.GradertOverfoeringsperiode;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.LukketPeriodeMedVedlegg;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Oppholdsperiode;
-import no.nav.vedtak.felles.xml.soeknad.uttak.v3.OverfoeringGradering;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Overfoeringsperiode;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Person;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Utsettelsesperiode;
@@ -193,8 +193,7 @@ public class ForeldrepengerUttakOversetter  {
     private void oversettOverføringsperiode(OppgittPeriodeBuilder oppgittPeriodeBuilder, Overfoeringsperiode overfoeringsperiode) {
         var årsak = OverføringÅrsak.fraKode(overfoeringsperiode.getAarsak().getKode());
         oppgittPeriodeBuilder.medÅrsak(årsak).medPeriodeType(UttakPeriodeType.fraKode(overfoeringsperiode.getOverfoeringAv().getKode()));
-        var gradering = overfoeringsperiode.getGradering();
-        if (gradering != null && årsak.kanGraderes()) {
+        if (overfoeringsperiode instanceof GradertOverfoeringsperiode gradering && årsak.kanGraderes()) {
             oversettGradering(oppgittPeriodeBuilder, GraderingInfo.fra(gradering));
         }
     }
@@ -251,7 +250,7 @@ public class ForeldrepengerUttakOversetter  {
     }
 
     /**
-     * Felles representasjon av Gradering og OverfoeringGradering fra søknaden, som er ulike XSD-typer uten felles supertype.
+     * Felles representasjon av Gradering og GradertOverfoeringsperiode fra søknaden, som er ulike XSD-typer uten felles supertype.
      */
     private record GraderingInfo(no.nav.vedtak.felles.xml.soeknad.uttak.v3.Arbeidsgiver arbeidsgiver,
                                  boolean erArbeidstaker,
@@ -264,7 +263,7 @@ public class ForeldrepengerUttakOversetter  {
                 gradering.isErSelvstNæringsdrivende(), gradering.getArbeidtidProsent());
         }
 
-        static GraderingInfo fra(OverfoeringGradering gradering) {
+        static GraderingInfo fra(GradertOverfoeringsperiode gradering) {
             return new GraderingInfo(gradering.getArbeidsgiver(), gradering.isErArbeidstaker(), gradering.isErFrilanser(),
                 gradering.isErSelvstNæringsdrivende(), gradering.getArbeidtidProsent());
         }
