@@ -1,6 +1,5 @@
 package no.nav.foreldrepenger.domene.aksjonspunkt;
 
-import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -54,8 +53,8 @@ public class MapEndringsresultat {
     private static OverstyrtRefusjonEndring.RefusjonOverstyrtPeriode mapRefusjonOverstyrtPeriode(
         no.nav.foreldrepenger.kalkulus.kontrakt.response.håndtering.RefusjonOverstyrtAndelEndringDto.RefusjonOverstyrtPeriodeDto periodeDto) {
         return new OverstyrtRefusjonEndring.RefusjonOverstyrtPeriode(
-            LocalDate.parse(periodeDto.fom()),
-            LocalDate.parse(periodeDto.tom()),
+            periodeDto.fom(),
+            periodeDto.tom(),
             periodeDto.refusjonPrMnd(),
             periodeDto.utfallÅrsak());
     }
