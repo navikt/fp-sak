@@ -45,7 +45,7 @@ import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Fordeling;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Gradering;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.LukketPeriodeMedVedlegg;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Oppholdsperiode;
-import no.nav.vedtak.felles.xml.soeknad.uttak.v3.GradertOverfoeringsperiode;
+import no.nav.vedtak.felles.xml.soeknad.uttak.v3.OverfoeringGradering;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Overfoeringsperiode;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Utsettelsesperiode;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Uttaksperiode;
@@ -284,7 +284,7 @@ public class YtelseSøknadMapper implements SøknadMapper {
     }
 
     static Overfoeringsperiode mapOverføringsperiode(OverføringsperiodeDto overføringsperiode, ForeldreType soker) {
-        var overfoeringsperiode = overføringsperiode.isSkalGraderes() ? mapGradertOverføringsperiode(overføringsperiode) : new Overfoeringsperiode();
+        var overfoeringsperiode = new Overfoeringsperiode();
         var uttaksperiodetyper = new Uttaksperiodetyper();
 
         if (soker.equals(ForeldreType.MOR)) {
@@ -302,17 +302,22 @@ public class YtelseSøknadMapper implements SøknadMapper {
         årsak.setKodeverk(OverføringÅrsak.DISKRIMINATOR);
         overfoeringsperiode.setAarsak(årsak);
 
+        if (overføringsperiode.isSkalGraderes()) {
+            overfoeringsperiode.setGradering(mapOverføringGradering(overføringsperiode));
+        }
+
         return overfoeringsperiode;
     }
 
-    private static GradertOverfoeringsperiode mapGradertOverføringsperiode(OverføringsperiodeDto dto) {
+    private static OverfoeringGradering mapOverføringGradering(OverføringsperiodeDto dto) {
         if (!dto.getOverforingArsak().kanGraderes()) {
             throw new IllegalArgumentException("Gradering av overført kvote krever overføring pga sykdom eller innleggelse");
         }
         if (!dto.isErArbeidstaker() && !dto.isErFrilanser() && !dto.isErSelvstNæringsdrivende()) {
             throw new IllegalArgumentException("Graderingsperioder må enten ha valgt at/fl/sn");
         }
-        var gradering = new GradertOverfoeringsperiode();
+        var gradering = new OverfoeringGradering();
+        gradering.setArbeidsforholdSomSkalGraderes(true);
         if (dto.getArbeidsgiverIdentifikator() != null) {
             gradering.setArbeidsgiver(mapArbeidsgiver(dto.getArbeidsgiverIdentifikator()));
         }

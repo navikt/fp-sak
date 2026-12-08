@@ -84,7 +84,6 @@ import no.nav.foreldrepenger.web.app.tjenester.registrering.dto.DekningsgradDto;
 import no.nav.foreldrepenger.web.app.tjenester.registrering.dto.OppholdDto;
 import no.nav.foreldrepenger.web.app.tjenester.registrering.dto.OverføringsperiodeDto;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Gradering;
-import no.nav.vedtak.felles.xml.soeknad.uttak.v3.GradertOverfoeringsperiode;
 
 @ExtendWith(MockitoExtension.class)
 @ExtendWith(JpaExtension.class)
@@ -152,7 +151,7 @@ class SøknadMapperTest {
         var overfoeringsperiode = YtelseSøknadMapper.mapOverføringsperiode(overføringsperiode, ForeldreType.FAR);
         assertThat(overfoeringsperiode).isNotNull();
         assertThat(overfoeringsperiode.getAarsak().getKode()).isEqualTo(INSTITUSJONSOPPHOLD_ANNEN_FORELDER.getKode());
-        assertThat(overfoeringsperiode).isNotInstanceOf(GradertOverfoeringsperiode.class);
+        assertThat(overfoeringsperiode.getGradering()).isNull();
     }
 
     @Test
@@ -166,9 +165,8 @@ class SøknadMapperTest {
 
         var overfoeringsperiode = YtelseSøknadMapper.mapOverføringsperiode(overføringsperiode, ForeldreType.FAR);
 
-        assertThat(overfoeringsperiode).isInstanceOf(GradertOverfoeringsperiode.class);
-        var gradering = (GradertOverfoeringsperiode) overfoeringsperiode;
-        assertThat(gradering.getAarsak().getKode()).isEqualTo(INSTITUSJONSOPPHOLD_ANNEN_FORELDER.getKode());
+        var gradering = overfoeringsperiode.getGradering();
+        assertThat(gradering).isNotNull();
         assertThat(gradering.getArbeidtidProsent()).isEqualTo(40.0);
         assertThat(gradering.isErArbeidstaker()).isTrue();
         assertThat(gradering.getArbeidsgiver().getIdentifikator()).isEqualTo(KUNSTIG_ORG);
