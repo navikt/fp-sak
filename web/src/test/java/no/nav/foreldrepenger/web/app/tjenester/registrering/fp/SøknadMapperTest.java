@@ -173,12 +173,24 @@ class SøknadMapperTest {
     }
 
     @Test
-    void test_mapGradertOverfoeringsperiode_feiler_ved_ikke_rett() {
+    void test_mapGradertOverfoeringsperiode_ved_ikke_rett() {
         var overføringsperiode = new OverføringsperiodeDto();
         overføringsperiode.setOverforingArsak(OverføringÅrsak.IKKE_RETT_ANNEN_FORELDER);
         overføringsperiode.setSkalGraderes(true);
         overføringsperiode.setProsentandelArbeid(BigDecimal.valueOf(40));
         overføringsperiode.setErArbeidstaker(true);
+
+        var gradering = YtelseSøknadMapper.mapOverføringsperiode(overføringsperiode, ForeldreType.FAR).getGradering();
+        assertThat(gradering).isNotNull();
+        assertThat(gradering.getArbeidtidProsent()).isEqualTo(40.0);
+    }
+
+    @Test
+    void test_mapGradertOverfoeringsperiode_feiler_uten_aktivitet() {
+        var overføringsperiode = new OverføringsperiodeDto();
+        overføringsperiode.setOverforingArsak(OverføringÅrsak.ALENEOMSORG);
+        overføringsperiode.setSkalGraderes(true);
+        overføringsperiode.setProsentandelArbeid(BigDecimal.valueOf(40));
 
         assertThatThrownBy(() -> YtelseSøknadMapper.mapOverføringsperiode(overføringsperiode, ForeldreType.FAR))
             .isInstanceOf(IllegalArgumentException.class);

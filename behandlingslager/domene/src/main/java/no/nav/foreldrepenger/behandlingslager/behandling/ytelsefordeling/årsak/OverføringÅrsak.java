@@ -51,13 +51,6 @@ public enum OverføringÅrsak implements Årsak, DatabaseKode {
         return ad;
     }
 
-    /**
-     * Gradering av overført kvote er bare aktuelt ved ekte overføring etter § 14-12 tredje ledd.
-     */
-    public boolean kanGraderes() {
-        return this == SYKDOM_ANNEN_FORELDER || this == INSTITUSJONSOPPHOLD_ANNEN_FORELDER;
-    }
-
     @Override
     public String getNavn() {
         return navn;

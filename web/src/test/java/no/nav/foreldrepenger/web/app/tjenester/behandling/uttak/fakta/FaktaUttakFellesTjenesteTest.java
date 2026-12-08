@@ -341,43 +341,21 @@ class FaktaUttakFellesTjenesteTest {
     }
 
     @Test
-    void skal_lagre_gradering_på_overføring_ved_sykdom() {
-        var behandling = lagBehandlingForGradertOverføring();
-        var fom = LocalDate.now();
-        var overføringDto = new FaktaUttakPeriodeDto(fom, fom.plusWeeks(2), FEDREKVOTE, null, OverføringÅrsak.SYKDOM_ANNEN_FORELDER, null,
-            BigDecimal.valueOf(40), ArbeidsforholdDto.ordinært("000000000"), null, false, null, SAKSBEHANDLER, null);
+    void skal_mappe_gradering_på_overføring_for_alle_årsaker() {
+        for (var årsak : List.of(OverføringÅrsak.SYKDOM_ANNEN_FORELDER, OverføringÅrsak.INSTITUSJONSOPPHOLD_ANNEN_FORELDER,
+            OverføringÅrsak.ALENEOMSORG, OverføringÅrsak.IKKE_RETT_ANNEN_FORELDER)) {
+            var fom = LocalDate.now();
+            var overføringDto = new FaktaUttakPeriodeDto(fom, fom.plusWeeks(2), FEDREKVOTE, null, årsak, null,
+                BigDecimal.valueOf(40), ArbeidsforholdDto.ordinært("000000000"), null, false, null, SAKSBEHANDLER, null);
 
-        kjørOppdaterer(behandling, List.of(overføringDto));
+            var periode = FaktaUttakFellesTjeneste.map(overføringDto, List.of());
 
-        var lagretPeriode = ytelseFordelingTjeneste.hentAggregat(behandling.getId()).getGjeldendeFordeling().getPerioder().getFirst();
-        assertThat(lagretPeriode.getÅrsak()).isEqualTo(OverføringÅrsak.SYKDOM_ANNEN_FORELDER);
-        assertThat(lagretPeriode.getArbeidsprosent()).isEqualByComparingTo(BigDecimal.valueOf(40));
-        assertThat(lagretPeriode.getGraderingAktivitetType()).isEqualTo(GraderingAktivitetType.ARBEID);
-        assertThat(lagretPeriode.getArbeidsgiver()).isEqualTo(Arbeidsgiver.virksomhet("000000000"));
-        assertThat(lagretPeriode.isGradert()).isTrue();
-    }
-
-    @Test
-    void gir_exception_ved_gradering_på_overføring_pga_ikke_rett() {
-        var behandling = lagBehandlingForGradertOverføring();
-        var fom = LocalDate.now();
-        var overføringDto = new FaktaUttakPeriodeDto(fom, fom.plusWeeks(2), FEDREKVOTE, null, OverføringÅrsak.IKKE_RETT_ANNEN_FORELDER, null,
-            BigDecimal.valueOf(40), ArbeidsforholdDto.ordinært("000000000"), null, false, null, SAKSBEHANDLER, null);
-        var perioder = List.of(overføringDto);
-
-        assertThatThrownBy(() -> kjørOppdaterer(behandling, perioder)).isInstanceOf(IllegalArgumentException.class);
-    }
-
-    private Behandling lagBehandlingForGradertOverføring() {
-        var fom = LocalDate.now();
-        return ScenarioMorSøkerForeldrepenger.forFødsel()
-            .medFordeling(new OppgittFordelingEntitet(List.of(OppgittPeriodeBuilder.ny()
-                .medPeriodeType(MØDREKVOTE)
-                .medPeriodeKilde(SØKNAD)
-                .medPeriode(fom, fom.plusWeeks(5))
-                .build()), true))
-            .medFødselAdopsjonsdato(fom)
-            .lagre(repositoryProvider);
+            assertThat(periode.getÅrsak()).isEqualTo(årsak);
+            assertThat(periode.getArbeidsprosent()).isEqualByComparingTo(BigDecimal.valueOf(40));
+            assertThat(periode.getGraderingAktivitetType()).isEqualTo(GraderingAktivitetType.ARBEID);
+            assertThat(periode.getArbeidsgiver()).isEqualTo(Arbeidsgiver.virksomhet("000000000"));
+            assertThat(periode.isGradert()).isTrue();
+        }
     }
 
     private static FaktaUttakPeriodeDto mødrekvote(LocalDate fom, LocalDate tom, FordelingPeriodeKilde kilde) {

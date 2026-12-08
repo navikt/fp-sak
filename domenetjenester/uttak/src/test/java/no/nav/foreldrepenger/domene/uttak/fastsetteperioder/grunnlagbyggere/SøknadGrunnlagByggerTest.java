@@ -69,12 +69,13 @@ class SøknadGrunnlagByggerTest {
     }
 
     @Test
-    void byggerIkkeGraderingPåOverføringVedAleneomsorg() {
+    void byggerGradertOverføringsperiodeVedAleneomsorg() {
         var grunnlag = byggOverføring(OverføringÅrsak.ALENEOMSORG);
 
         var periode = grunnlag.getOppgittePerioder().get(0);
-        assertThat(periode.getArbeidsprosent()).isNull();
-        assertThat(periode.getGradertAktiviteter()).isEmpty();
+        assertThat(periode.getOverføringÅrsak()).isEqualTo(no.nav.foreldrepenger.regler.uttak.fastsetteperiode.grunnlag.OverføringÅrsak.ALENEOMSORG);
+        assertThat(periode.getArbeidsprosent()).isEqualByComparingTo(BigDecimal.valueOf(40));
+        assertThat(periode.getGradertAktiviteter()).containsExactly(AktivitetIdentifikator.forFrilans());
     }
 
     private Søknad byggOverføring(OverføringÅrsak årsak) {

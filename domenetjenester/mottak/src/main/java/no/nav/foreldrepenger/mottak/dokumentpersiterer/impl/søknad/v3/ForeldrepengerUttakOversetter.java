@@ -194,7 +194,7 @@ public class ForeldrepengerUttakOversetter  {
         var årsak = OverføringÅrsak.fraKode(overfoeringsperiode.getAarsak().getKode());
         oppgittPeriodeBuilder.medÅrsak(årsak).medPeriodeType(UttakPeriodeType.fraKode(overfoeringsperiode.getOverfoeringAv().getKode()));
         var gradering = overfoeringsperiode.getGradering();
-        if (gradering != null && årsak.kanGraderes()) {
+        if (gradering != null) {
             oversettGradering(oppgittPeriodeBuilder, GraderingInfo.fra(gradering));
         }
     }

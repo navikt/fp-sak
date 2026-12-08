@@ -159,7 +159,7 @@ public class SøknadGrunnlagBygger {
         var årsak = (OverføringÅrsak) oppgittPeriode.getÅrsak();
         var overføringÅrsak = UttakEnumMapper.map(årsak);
 
-        if (oppgittPeriode.isGradert() && årsak.kanGraderes()) {
+        if (oppgittPeriode.isGradert()) {
             var gradertAktivitet = finnGraderteAktiviteter(oppgittPeriode, aktiviteter);
             if (gradertAktivitet.isEmpty()) {
                 throw new IllegalStateException("Forventer minst en gradert aktivitet ved gradering i søknadsperioden");

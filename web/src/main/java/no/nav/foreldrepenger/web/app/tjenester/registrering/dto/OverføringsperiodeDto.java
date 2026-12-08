@@ -41,13 +41,12 @@ public class OverføringsperiodeDto {
     private boolean erFrilanser;
     private boolean erSelvstNæringsdrivende;
 
-    @AssertTrue(message = "Gradering av overført kvote krever overføring pga sykdom eller innleggelse, arbeidsprosent og aktivitet")
+    @AssertTrue(message = "Gradering av overført kvote krever arbeidsprosent og aktivitet")
     private boolean isGyldigGradering() {
         if (!skalGraderes) {
             return true;
         }
-        return overforingArsak != null && overforingArsak.kanGraderes() && prosentandelArbeid != null
-            && (erArbeidstaker || erFrilanser || erSelvstNæringsdrivende);
+        return prosentandelArbeid != null && (erArbeidstaker || erFrilanser || erSelvstNæringsdrivende);
     }
 
     public LocalDate getPeriodeFom() {

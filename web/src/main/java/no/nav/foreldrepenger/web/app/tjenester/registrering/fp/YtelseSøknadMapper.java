@@ -310,9 +310,6 @@ public class YtelseSøknadMapper implements SøknadMapper {
     }
 
     private static OverfoeringGradering mapOverføringGradering(OverføringsperiodeDto dto) {
-        if (!dto.getOverforingArsak().kanGraderes()) {
-            throw new IllegalArgumentException("Gradering av overført kvote krever overføring pga sykdom eller innleggelse");
-        }
         if (!dto.isErArbeidstaker() && !dto.isErFrilanser() && !dto.isErSelvstNæringsdrivende()) {
             throw new IllegalArgumentException("Graderingsperioder må enten ha valgt at/fl/sn");
         }

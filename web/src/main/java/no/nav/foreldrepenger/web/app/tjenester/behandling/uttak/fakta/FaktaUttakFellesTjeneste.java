@@ -169,7 +169,7 @@ class FaktaUttakFellesTjeneste {
         return TidligstMottattOppdaterer.oppdaterTidligstMottattDato(overstyrt, ansesMottattDato, gjeldendeFordelingAsList, forrigeUttak);
     }
 
-    private static OppgittPeriodeEntitet map(FaktaUttakPeriodeDto dto, List<OppgittPeriodeEntitet> gjeldende) {
+    static OppgittPeriodeEntitet map(FaktaUttakPeriodeDto dto, List<OppgittPeriodeEntitet> gjeldende) {
         var periodeIntervall = DatoIntervallEntitet.fraOgMedTilOgMed(dto.fom(), dto.tom());
         var gjeldendeSomOmslutter = gjeldendeSomOmslutter(periodeIntervall, gjeldende);
         var periodeKilde = dto.periodeKilde();
@@ -197,9 +197,6 @@ class FaktaUttakFellesTjeneste {
         } else if (dto.overføringÅrsak() != null) {
             builder = builder.medÅrsak(dto.overføringÅrsak());
             if (erGradering(dto)) {
-                if (!dto.overføringÅrsak().kanGraderes()) {
-                    throw new IllegalArgumentException("Gradering av overført kvote krever overføring pga sykdom eller innleggelse");
-                }
                 builder = medGradering(builder, dto);
             }
         } else if (dto.oppholdÅrsak() != null) {
