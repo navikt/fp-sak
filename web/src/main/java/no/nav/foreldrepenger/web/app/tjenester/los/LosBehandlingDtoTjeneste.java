@@ -139,6 +139,7 @@ public class LosBehandlingDtoTjeneste {
             lagFagsakEgenskaperString(behandling.getFagsak()),
             fpUttak,
             behandlingsegenskaper,
+            null,
             null);
     }
 
