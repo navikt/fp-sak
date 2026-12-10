@@ -1,9 +1,11 @@
 package no.nav.foreldrepenger.domene.prosess;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -15,9 +17,13 @@ import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.Ytelses
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.OppgittPeriodeEntitet;
 import no.nav.foreldrepenger.behandlingslager.uttak.UttakArbeidType;
 import no.nav.foreldrepenger.behandlingslager.behandling.beregning.AktivitetStatus;
+import no.nav.foreldrepenger.behandlingslager.virksomhet.Arbeidsgiver;
 import no.nav.foreldrepenger.domene.uttak.ForeldrepengerUttakPeriode;
 import no.nav.foreldrepenger.domene.uttak.ForeldrepengerUttakPeriodeAktivitet;
 import no.nav.foreldrepenger.domene.uttak.ForeldrepengerUttakTjeneste;
+import no.nav.fpsak.tidsserie.LocalDateSegment;
+import no.nav.fpsak.tidsserie.LocalDateTimeline;
+import no.nav.fpsak.tidsserie.StandardCombinators;
 
 @ApplicationScoped
 public class BeregningGraderingTjeneste {
@@ -40,7 +46,7 @@ public class BeregningGraderingTjeneste {
     }
 
     private List<PeriodeMedGradering> finnPerioderMedGradering(BehandlingReferanse ref,
-                                                                                           YtelseFordelingAggregat ytelseFordelingAggregat) {
+                                                               YtelseFordelingAggregat ytelseFordelingAggregat) {
         var søknadsperioder = ytelseFordelingAggregat.getGjeldendeFordeling();
         var perioderMedGradering = new ArrayList<>(fraSøknad(søknadsperioder.getPerioder()));
 
@@ -52,7 +58,33 @@ public class BeregningGraderingTjeneste {
             var perioderMedGraderingFraVedtak = fraVedtak(førsteDatoSøknad, originalBehandling);
             perioderMedGradering.addAll(perioderMedGraderingFraVedtak);
         }
-        return perioderMedGradering;
+        return slåSammenTilstøtendeMedLikGradering(perioderMedGradering);
+    }
+
+    /**
+     * Søknadsperioder kan være delt opp av grunner beregning ikke bryr seg om, f.eks. ulik mottatt dato.
+     * Hver gradering gir egne perioder i beregningsgrunnlaget, så like graderinger som ligger inntil hverandre slås sammen.
+     */
+    static List<PeriodeMedGradering> slåSammenTilstøtendeMedLikGradering(List<PeriodeMedGradering> perioder) {
+        LocalDateTimeline<Gradering> graderingTidslinje = new LocalDateTimeline<>(perioder.stream()
+            .map(periode -> new LocalDateSegment<>(periode.fom(), periode.tom(),
+                new Gradering(periode.arbeidsprosent(), periode.aktivitetStatus(), periode.arbeidsgiver())))
+            .toList());
+        return graderingTidslinje.compress(BeregningGraderingTjeneste::erLikGradering, StandardCombinators::leftOnly)
+            .stream()
+            .map(segment -> new PeriodeMedGradering(segment.getFom(), segment.getTom(), segment.getValue().arbeidsprosent(),
+                segment.getValue().aktivitetStatus(), segment.getValue().arbeidsgiver()))
+            .toList();
+    }
+
+    private static boolean erLikGradering(Gradering a, Gradering b) {
+        return a.aktivitetStatus() == b.aktivitetStatus()
+            && Objects.equals(a.arbeidsgiver(), b.arbeidsgiver())
+            && a.arbeidsprosent() != null && b.arbeidsprosent() != null
+            && a.arbeidsprosent().compareTo(b.arbeidsprosent()) == 0;
+    }
+
+    private record Gradering(BigDecimal arbeidsprosent, AktivitetStatus aktivitetStatus, Arbeidsgiver arbeidsgiver) {
     }
     private List<PeriodeMedGradering> fraSøknad(List<OppgittPeriodeEntitet> oppgittePerioder) {
         return oppgittePerioder.stream()
