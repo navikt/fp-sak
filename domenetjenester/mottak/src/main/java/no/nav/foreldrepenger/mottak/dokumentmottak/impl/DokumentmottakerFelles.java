@@ -25,7 +25,7 @@ import no.nav.foreldrepenger.behandlingslager.behandling.repository.BehandlingRe
 import no.nav.foreldrepenger.behandlingslager.behandling.repository.BehandlingRepositoryProvider;
 import no.nav.foreldrepenger.behandlingslager.fagsak.Fagsak;
 import no.nav.foreldrepenger.behandlingslager.fagsak.FagsakYtelseType;
-import no.nav.foreldrepenger.behandlingsprosess.prosessering.task.StartBehandlingTask;
+import no.nav.foreldrepenger.behandlingsprosess.prosessering.BehandlingProsesseringTjeneste;
 import no.nav.foreldrepenger.domene.typer.JournalpostId;
 import no.nav.foreldrepenger.mottak.Behandlingsoppretter;
 import no.nav.foreldrepenger.mottak.dokumentmottak.HistorikkinnslagTjeneste;
@@ -41,6 +41,7 @@ import no.nav.vedtak.felles.prosesstask.api.ProsessTaskTjeneste;
 public class DokumentmottakerFelles {
 
     private ProsessTaskTjeneste taskTjeneste;
+    private BehandlingProsesseringTjeneste prosesseringTjeneste;
     private TomtUttakTjeneste tomtUttakTjeneste;
     private BehandlendeEnhetTjeneste behandlendeEnhetTjeneste;
     private BehandlingRepository behandlingRepository;
@@ -59,12 +60,14 @@ public class DokumentmottakerFelles {
     public DokumentmottakerFelles(BehandlingRepositoryProvider repositoryProvider,
                                   BehandlingRevurderingTjeneste behandlingRevurderingTjeneste,
                                   ProsessTaskTjeneste taskTjeneste,
+                                  BehandlingProsesseringTjeneste prosesseringTjeneste,
                                   BehandlendeEnhetTjeneste behandlendeEnhetTjeneste,
                                   HistorikkinnslagTjeneste historikkinnslagTjeneste,
                                   MottatteDokumentTjeneste mottatteDokumentTjeneste,
                                   Behandlingsoppretter behandlingsoppretter,
                                   TomtUttakTjeneste tomtUttakTjeneste) {
         this.taskTjeneste = taskTjeneste;
+        this.prosesseringTjeneste = prosesseringTjeneste;
         this.tomtUttakTjeneste = tomtUttakTjeneste;
         this.behandlendeEnhetTjeneste = behandlendeEnhetTjeneste;
         this.behandlingRepository = repositoryProvider.getBehandlingRepository();
@@ -80,9 +83,7 @@ public class DokumentmottakerFelles {
     }
 
     void opprettTaskForÅStarteBehandling(Behandling behandling) {
-        var prosessTaskData = ProsessTaskData.forProsessTask(StartBehandlingTask.class);
-        prosessTaskData.setBehandling(behandling.getSaksnummer().getVerdi(), behandling.getId());
-        taskTjeneste.lagre(prosessTaskData);
+        prosesseringTjeneste.opprettTasksForStartBehandling(behandling);
     }
 
     public void opprettTaskForÅVurdereDokument(Fagsak fagsak, Behandling behandling, MottattDokument mottattDokument) {

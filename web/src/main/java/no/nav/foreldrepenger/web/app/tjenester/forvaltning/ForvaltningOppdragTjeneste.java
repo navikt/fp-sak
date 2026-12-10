@@ -81,7 +81,7 @@ class ForvaltningOppdragTjeneste {
         var behandling = behandlingRepository.hentBehandling(behandlingId);
         var oppdragskontroll = økonomioppdragRepository.finnOppdragForBehandling(behandling.getId())
             .orElseThrow(() -> new IllegalArgumentException("Fant ikke oppdragskontroll for behandlingId=" + behandlingId));
-        var vurderØkonomiTask = taskTjeneste.finn(oppdragskontroll.getProsessTaskId());
+        var vurderØkonomiTask = taskTjeneste.hent(oppdragskontroll.getProsessTaskId());
 
         validerUferdigProsesstask(vurderØkonomiTask);
 
@@ -98,7 +98,7 @@ class ForvaltningOppdragTjeneste {
         var behandling = behandlingRepository.hentBehandling(behandlingId);
         var oppdragskontroll = økonomioppdragRepository.finnOppdragForBehandling(behandling.getId())
             .orElseThrow(() -> new IllegalArgumentException("Fant ikke oppdragskontroll for behandlingId=" + behandlingId));
-        var vurderØkonomiTask = taskTjeneste.finn(oppdragskontroll.getProsessTaskId());
+        var vurderØkonomiTask = taskTjeneste.hent(oppdragskontroll.getProsessTaskId());
 
         validerFerdigProsesstask(vurderØkonomiTask);
 
@@ -200,13 +200,12 @@ class ForvaltningOppdragTjeneste {
     }
 
     private void byttStatusTilVenterPåKvittering(ProsessTaskData task) {
-        task.venterPåHendelse(BehandleØkonomioppdragKvittering.ØKONOMI_OPPDRAG_KVITTERING);
-        taskTjeneste.lagre(task);
+        taskTjeneste.venterHendelse(task.getId(), BehandleØkonomioppdragKvittering.ØKONOMI_OPPDRAG_KVITTERING);
     }
 
     private void lagSendØkonomioppdragTask(ProsessTaskData hovedProsessTask, boolean hardPatch) {
         var sendØkonomiOppdrag = ProsessTaskData.forProsessTask(SendØkonomiOppdragTask.class);
-        sendØkonomiOppdrag.setGruppe(hovedProsessTask.getGruppe());
+        sendØkonomiOppdrag.setSammeGruppeSammeSekvens(hovedProsessTask);
         sendØkonomiOppdrag.setProperty("patchet", hardPatch ? "hardt" : "vanlig"); // for sporing
         sendØkonomiOppdrag.setBehandling(hovedProsessTask.getSaksnummer(), hovedProsessTask.getBehandlingIdAsLong());
         taskTjeneste.lagre(sendØkonomiOppdrag);

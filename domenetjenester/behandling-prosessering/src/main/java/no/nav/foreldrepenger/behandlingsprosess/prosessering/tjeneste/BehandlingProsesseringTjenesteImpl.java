@@ -39,6 +39,7 @@ import no.nav.vedtak.felles.prosesstask.api.ProsessTaskData;
 import no.nav.vedtak.felles.prosesstask.api.ProsessTaskGruppe;
 import no.nav.vedtak.felles.prosesstask.api.ProsessTaskStatus;
 import no.nav.vedtak.felles.prosesstask.api.ProsessTaskTjeneste;
+import no.nav.vedtak.felles.prosesstask.api.TaskAnnotering;
 import no.nav.vedtak.felles.prosesstask.api.TaskType;
 import no.nav.vedtak.mapper.json.DefaultJsonMapper;
 
@@ -55,9 +56,9 @@ import no.nav.vedtak.mapper.json.DefaultJsonMapper;
 @ApplicationScoped
 public class BehandlingProsesseringTjenesteImpl implements BehandlingProsesseringTjeneste {
 
-    private static final TaskType TASK_START = TaskType.forProsessTask(StartBehandlingTask.class);
-    private static final TaskType TASK_FORTSETT = TaskType.forProsessTask(FortsettBehandlingTask.class);
-    private static final TaskType TASK_DEKØ = TaskType.forProsessTask(DekøBehandlingTask.class);
+    private static final TaskAnnotering TASK_START = TaskAnnotering.forProsessTask(StartBehandlingTask.class);
+    private static final TaskAnnotering TASK_FORTSETT = TaskAnnotering.forProsessTask(FortsettBehandlingTask.class);
+    private static final TaskAnnotering TASK_DEKØ = TaskAnnotering.forProsessTask(DekøBehandlingTask.class);
     private static final TaskType TASK_ABAKUS = TaskType.forProsessTask(InnhentIAYIAbakusTask.class);
 
     private BehandlingskontrollTjeneste behandlingskontrollTjeneste;
@@ -212,7 +213,7 @@ public class BehandlingProsesseringTjenesteImpl implements BehandlingProsesserin
 
     @Override
     public String opprettTasksForInitiellRegisterInnhenting(Behandling behandling) {
-        var gruppe = new ProsessTaskGruppe();
+        var gruppe = ProsessTaskGruppe.forKorrelertGruppeRekkefølge(behandling.getSaksnummer().getVerdi());
 
         leggTilTasksForRegisterinnhenting(behandling, gruppe, LocalDateTime.now(), 3);
 
@@ -226,8 +227,8 @@ public class BehandlingProsesseringTjenesteImpl implements BehandlingProsesserin
     }
 
     private ProsessTaskGruppe lagTasksForOppdatering(Behandling behandling, LocalDateTime nesteKjøringEtter, int prioritet) {
-        var gruppe = new ProsessTaskGruppe();
-        var gjenopptaTask = lagTaskData(TaskType.forProsessTask(GjenopptaBehandlingTask.class), behandling, nesteKjøringEtter, prioritet);
+        var gruppe = ProsessTaskGruppe.forKorrelertGruppeRekkefølge(behandling.getSaksnummer().getVerdi());
+        var gjenopptaTask = lagTaskData(TaskAnnotering.forProsessTask(GjenopptaBehandlingTask.class), behandling, nesteKjøringEtter, prioritet);
         gruppe.addNesteSekvensiell(gjenopptaTask);
 
         if (behandling.erYtelseBehandling()) {
@@ -236,7 +237,7 @@ public class BehandlingProsesseringTjenesteImpl implements BehandlingProsesserin
                 leggTilTasksForRegisterinnhenting(behandling, gruppe, nesteKjøringEtter, prioritet);
             }
             if (oppdaterRegisterData || registerdataEndringshåndterer.skalSimulerePåNytt(behandling)) {
-                var registerdataOppdatererTask = lagTaskData(TaskType.forProsessTask(RegisterdataOppdatererTask.class), behandling, nesteKjøringEtter, prioritet);
+                var registerdataOppdatererTask = lagTaskData(TaskAnnotering.forProsessTask(RegisterdataOppdatererTask.class), behandling, nesteKjøringEtter, prioritet);
                 var snapshot = endringsresultatSjekker.opprettEndringsresultatPåBehandlingsgrunnlagSnapshot(behandling.getId());
                 registerdataOppdatererTask.setPayload(DefaultJsonMapper.toJson(snapshot));
                 gruppe.addNesteSekvensiell(registerdataOppdatererTask);
@@ -250,21 +251,21 @@ public class BehandlingProsesseringTjenesteImpl implements BehandlingProsesserin
 
     private void leggTilTasksForRegisterinnhenting(Behandling behandling, ProsessTaskGruppe gruppe, LocalDateTime nesteKjøringEtter, int prioritet) {
         var tasker = new ArrayList<ProsessTaskData>();
-        tasker.add(lagTaskData(TaskType.forProsessTask(InnhentPersonopplysningerTask.class), behandling, nesteKjøringEtter, prioritet));
-        tasker.add(lagTaskData(TaskType.forProsessTask(InnhentMedlemskapOpplysningerTask.class), behandling, nesteKjøringEtter, prioritet));
+        tasker.add(lagTaskData(TaskAnnotering.forProsessTask(InnhentPersonopplysningerTask.class), behandling, nesteKjøringEtter, prioritet));
+        tasker.add(lagTaskData(TaskAnnotering.forProsessTask(InnhentMedlemskapOpplysningerTask.class), behandling, nesteKjøringEtter, prioritet));
         if (!FagsakYtelseType.ENGANGSTØNAD.equals(behandling.getFagsakYtelseType())) {
-            tasker.add(lagTaskData(TaskType.forProsessTask(InnhentIAYIAbakusTask.class), behandling, nesteKjøringEtter, prioritet));
+            tasker.add(lagTaskData(TaskAnnotering.forProsessTask(InnhentIAYIAbakusTask.class), behandling, nesteKjøringEtter, prioritet));
         }
         if (FagsakYtelseType.FORELDREPENGER.equals(behandling.getFagsakYtelseType()) && behandling.getRelasjonsRolleType().erFarEllerMedMor()) {
-           tasker.add(lagTaskData(TaskType.forProsessTask(InnhentMorsAktivitetTask.class), behandling, nesteKjøringEtter, prioritet));
+           tasker.add(lagTaskData(TaskAnnotering.forProsessTask(InnhentMorsAktivitetTask.class), behandling, nesteKjøringEtter, prioritet));
         }
         gruppe.addNesteParallell(tasker);
-        var oppdaterInnhentTidspunkt = lagTaskData(TaskType.forProsessTask(SettRegisterdataInnhentetTidspunktTask.class), behandling, nesteKjøringEtter, prioritet);
+        var oppdaterInnhentTidspunkt = lagTaskData(TaskAnnotering.forProsessTask(SettRegisterdataInnhentetTidspunktTask.class), behandling, nesteKjøringEtter, prioritet);
         gruppe.addNesteSekvensiell(oppdaterInnhentTidspunkt);
     }
 
-    private ProsessTaskData lagTaskData(TaskType tasktype, Behandling behandling, LocalDateTime nesteKjøringEtter, int prioritet) {
-        var taskdata = ProsessTaskData.forTaskType(tasktype);
+    private ProsessTaskData lagTaskData(TaskAnnotering taskAnnotering, Behandling behandling, LocalDateTime nesteKjøringEtter, int prioritet) {
+        var taskdata = ProsessTaskData.forTaskAnnotering(taskAnnotering);
         taskdata.setBehandling(behandling.getSaksnummer().getVerdi(), behandling.getId());
         if (nesteKjøringEtter != null) {
             taskdata.setNesteKjøringEtter(nesteKjøringEtter);
@@ -274,18 +275,19 @@ public class BehandlingProsesseringTjenesteImpl implements BehandlingProsesserin
     }
 
     private String lagreEnkeltTask(ProsessTaskData prosessTaskData) {
+        prosessTaskData.setKorrelertGruppeRekkefølge(prosessTaskData.getSaksnummer());
         return taskTjeneste.lagre(prosessTaskData);
     }
 
     private Optional<String> erAlleredeOpprettetOppdateringFor(Behandling behandling) {
-        return taskTjeneste.finnAktive(TASK_ABAKUS, ProsessTaskStatus.VENTER_SVAR, ProsessTaskStatus.KLAR).stream()
+        return taskTjeneste.finnAktiveForTaskType(TASK_ABAKUS, ProsessTaskStatus.VENTER_SVAR, ProsessTaskStatus.KLAR).stream()
             .filter(it -> it.getBehandlingIdAsLong().equals(behandling.getId()))
             .map(ProsessTaskData::getGruppe)
             .findFirst();
     }
 
     private Optional<String> finnesFeiletOppdateringFor(Behandling behandling) {
-        return taskTjeneste.finnAktive(TASK_ABAKUS, ProsessTaskStatus.FEILET).stream()
+        return taskTjeneste.finnAktiveForTaskType(TASK_ABAKUS, ProsessTaskStatus.FEILET).stream()
             .filter(it -> it.getBehandlingIdAsLong().equals(behandling.getId()))
             .map(ProsessTaskData::getGruppe)
             .findFirst();
@@ -294,7 +296,7 @@ public class BehandlingProsesseringTjenesteImpl implements BehandlingProsesserin
     @Override
     public Set<Long> behandlingerMedFeiletProsessTask() {
         return taskTjeneste.finnAktive(ProsessTaskStatus.FEILET).stream()
-            .filter(it -> TASK_FORTSETT.equals(it.taskType()) || TASK_START.equals(it.taskType()))
+            .filter(it -> TASK_FORTSETT.taskType().equals(it.taskType()) || TASK_START.taskType().equals(it.taskType()))
             .map(ProsessTaskData::getBehandlingIdAsLong)
             .filter(Objects::nonNull)
             .collect(Collectors.toSet());

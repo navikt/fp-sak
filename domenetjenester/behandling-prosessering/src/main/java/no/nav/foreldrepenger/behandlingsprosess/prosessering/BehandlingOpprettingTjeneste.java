@@ -16,10 +16,7 @@ import no.nav.foreldrepenger.behandlingslager.behandling.historikk.HistorikkAkt�
 import no.nav.foreldrepenger.behandlingslager.behandling.historikk.Historikkinnslag;
 import no.nav.foreldrepenger.behandlingslager.behandling.historikk.HistorikkinnslagRepository;
 import no.nav.foreldrepenger.behandlingslager.fagsak.Fagsak;
-import no.nav.foreldrepenger.behandlingsprosess.prosessering.task.StartBehandlingTask;
 import no.nav.foreldrepenger.produksjonsstyring.behandlingenhet.BehandlendeEnhetTjeneste;
-import no.nav.vedtak.felles.prosesstask.api.ProsessTaskData;
-import no.nav.vedtak.felles.prosesstask.api.ProsessTaskTjeneste;
 
 /**
  * Grensesnitt for å opprette standardiserte behandlinger
@@ -29,17 +26,17 @@ public class BehandlingOpprettingTjeneste {
     private BehandlingskontrollTjeneste behandlingskontrollTjeneste;
     private BehandlendeEnhetTjeneste enhetTjeneste;
     private HistorikkinnslagRepository historikkinnslagRepository;
-    private ProsessTaskTjeneste taskTjeneste;
+    private BehandlingProsesseringTjeneste prosesseringTjeneste;
 
     @Inject
     public BehandlingOpprettingTjeneste(BehandlingskontrollTjeneste behandlingskontrollTjeneste,
             BehandlendeEnhetTjeneste enhetTjeneste,
             HistorikkinnslagRepository historikkinnslagRepository,
-            ProsessTaskTjeneste taskTjeneste) {
+            BehandlingProsesseringTjeneste prosesseringTjeneste) {
         this.behandlingskontrollTjeneste = behandlingskontrollTjeneste;
         this.enhetTjeneste = enhetTjeneste;
         this.historikkinnslagRepository = historikkinnslagRepository;
-        this.taskTjeneste = taskTjeneste;
+        this.prosesseringTjeneste = prosesseringTjeneste;
     }
 
     public BehandlingOpprettingTjeneste() {
@@ -75,9 +72,7 @@ public class BehandlingOpprettingTjeneste {
      * @return gruppe assignet til prosess task
      */
     public String asynkStartBehandlingsprosess(Behandling behandling) {
-        var taskData = ProsessTaskData.forProsessTask(StartBehandlingTask.class);
-        taskData.setBehandling(behandling.getSaksnummer().getVerdi(), behandling.getId());
-        return taskTjeneste.lagre(taskData);
+        return prosesseringTjeneste.opprettTasksForStartBehandling(behandling);
     }
 
     private Behandling opprettBehandling(Fagsak fagsak, BehandlingType behandlingType, OrganisasjonsEnhet enhet, BehandlingÅrsakType årsak,
