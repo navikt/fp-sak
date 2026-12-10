@@ -9,27 +9,32 @@ import no.nav.foreldrepenger.behandling.aksjonspunkt.OppdateringResultat;
 import no.nav.foreldrepenger.behandling.aksjonspunkt.Overstyringshåndterer;
 import no.nav.foreldrepenger.domene.prosess.BeregningTjeneste;
 import no.nav.foreldrepenger.domene.rest.dto.OverstyrRefusjonDto;
+import no.nav.foreldrepenger.domene.rest.historikk.RefusjonOverstyringHistorikkTjeneste;
 
 @ApplicationScoped
 @DtoTilServiceAdapter(dto = OverstyrRefusjonDto.class, adapter = Overstyringshåndterer.class)
 public class RefusjonOverstyringOppdaterer implements Overstyringshåndterer<OverstyrRefusjonDto> {
 
     private BeregningTjeneste beregningTjeneste;
+    private RefusjonOverstyringHistorikkTjeneste refusjonOverstyringHistorikkTjeneste;
 
     RefusjonOverstyringOppdaterer() {
         // for CDI proxy
     }
 
     @Inject
-    public RefusjonOverstyringOppdaterer(BeregningTjeneste beregningTjeneste) {
+    public RefusjonOverstyringOppdaterer(BeregningTjeneste beregningTjeneste,
+                                         RefusjonOverstyringHistorikkTjeneste refusjonOverstyringHistorikkTjeneste) {
         this.beregningTjeneste = beregningTjeneste;
+        this.refusjonOverstyringHistorikkTjeneste = refusjonOverstyringHistorikkTjeneste;
     }
 
     @Override
     public OppdateringResultat håndterOverstyring(OverstyrRefusjonDto dto, BehandlingReferanse ref) {
         var endringsaggregat = beregningTjeneste.overstyrBeregning(dto, ref);
-        // TODO Lag historikkinnslag
-        endringsaggregat.ifPresent(oppdaterBeregningsgrunnlagResultat -> oppdaterBeregningsgrunnlagResultat.getOverstyrtRefusjonEndring());
+        endringsaggregat.ifPresent(
+            oppdaterBeregningsgrunnlagResultat -> refusjonOverstyringHistorikkTjeneste.lagHistorikk(ref, oppdaterBeregningsgrunnlagResultat,
+                dto.getBegrunnelse()));
         var builder = OppdateringResultat.utenTransisjon();
         return builder.build();
     }
