@@ -9,8 +9,8 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import no.nav.folketrygdloven.kalkulus.kodeverk.RefusjonUtfallÅrsak;
 import no.nav.foreldrepenger.behandlingslager.virksomhet.Arbeidsgiver;
+import no.nav.foreldrepenger.domene.modell.kodeverk.RefusjonUtfallÅrsak;
 import no.nav.foreldrepenger.domene.typer.AktørId;
 import no.nav.foreldrepenger.domene.typer.InternArbeidsforholdRef;
 import no.nav.foreldrepenger.kalkulus.kontrakt.response.håndtering.Endringer;
@@ -23,17 +23,21 @@ class MapEndringsresultatTest {
     @Test
     void skal_mappe_overstyrt_refusjon_endring() {
         var arbeidsforholdId = "7e4f9bd9-41aa-4ca0-851a-254b4d83bbd7";
-        var refusjonUtfallÅrsak = RefusjonUtfallÅrsak.IKKE_INNENFOR_FRIST;
         var refusjonForVirksomhet = new RefusjonOverstyrtAndelEndringDto(
             "999999999",
             arbeidsforholdId,
             List.of(new RefusjonOverstyrtAndelEndringDto.RefusjonOverstyrtPeriodeDto(
-                LocalDate.of(2026,1,1), LocalDate.of(2026,6,30), new BigDecimal("12500.50"), refusjonUtfallÅrsak)));
+                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 6, 30), new BigDecimal("12500.50"),
+                no.nav.folketrygdloven.kalkulus.kodeverk.RefusjonUtfallÅrsak.IKKE_INNENFOR_FRIST)));
         var refusjonForPerson = new RefusjonOverstyrtAndelEndringDto(
             "1234567890123",
             null,
-            List.of(new RefusjonOverstyrtAndelEndringDto.RefusjonOverstyrtPeriodeDto(
-                LocalDate.of(2026,7,1), LocalDate.of(2026, 12,31), new BigDecimal("9500.25"), RefusjonUtfallÅrsak.UTMELDT)));
+            List.of(
+                new RefusjonOverstyrtAndelEndringDto.RefusjonOverstyrtPeriodeDto(
+                    LocalDate.of(2026, 7, 1), LocalDate.of(2026, 9, 30), new BigDecimal("9500.25"),
+                    no.nav.folketrygdloven.kalkulus.kodeverk.RefusjonUtfallÅrsak.UTMELDT),
+                new RefusjonOverstyrtAndelEndringDto.RefusjonOverstyrtPeriodeDto(
+                    LocalDate.of(2026, 10, 1), LocalDate.of(2026, 12, 31), new BigDecimal("12000.00"), null)));
         var respons = new OppdateringRespons(
             Endringer.ny().medOverstyrtRefusjonEndringDto(
                 new OverstyrtRefusjonEndringDto(List.of(refusjonForVirksomhet, refusjonForPerson))).build(),
@@ -48,13 +52,17 @@ class MapEndringsresultatTest {
                     InternArbeidsforholdRef.ref(arbeidsforholdId),
                     List.of(new OverstyrtRefusjonEndring.RefusjonOverstyrtPeriode(
                         LocalDate.parse("2026-01-01"), LocalDate.parse("2026-06-30"),
-                        new BigDecimal("12500.50"), refusjonUtfallÅrsak))),
+                        new BigDecimal("12500.50"), RefusjonUtfallÅrsak.IKKE_INNENFOR_FRIST))),
                 new OverstyrtRefusjonEndring.RefusjonOverstyrtAndelEndring(
                     Arbeidsgiver.person(new AktørId("1234567890123")),
                     InternArbeidsforholdRef.nullRef(),
-                    List.of(new OverstyrtRefusjonEndring.RefusjonOverstyrtPeriode(
-                        LocalDate.parse("2026-07-01"), LocalDate.parse("2026-12-31"),
-                        new BigDecimal("9500.25"), RefusjonUtfallÅrsak.UTMELDT))))));
+                    List.of(
+                        new OverstyrtRefusjonEndring.RefusjonOverstyrtPeriode(
+                            LocalDate.parse("2026-07-01"), LocalDate.parse("2026-09-30"),
+                            new BigDecimal("9500.25"), RefusjonUtfallÅrsak.UTMELDT),
+                        new OverstyrtRefusjonEndring.RefusjonOverstyrtPeriode(
+                            LocalDate.parse("2026-10-01"), LocalDate.parse("2026-12-31"),
+                            new BigDecimal("12000.00"), null))))));
     }
 
     @Test
