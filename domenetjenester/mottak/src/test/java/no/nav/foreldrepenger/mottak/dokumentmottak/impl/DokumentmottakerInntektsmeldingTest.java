@@ -39,6 +39,7 @@ import no.nav.foreldrepenger.behandlingslager.behandling.vedtak.VedtakResultatTy
 import no.nav.foreldrepenger.behandlingslager.fagsak.Fagsak;
 import no.nav.foreldrepenger.behandlingslager.fagsak.FagsakRepository;
 import no.nav.foreldrepenger.behandlingslager.testutilities.behandling.ScenarioMorSøkerForeldrepenger;
+import no.nav.foreldrepenger.behandlingsprosess.prosessering.BehandlingProsesseringTjeneste;
 import no.nav.foreldrepenger.dbstoette.CdiDbAwareTest;
 import no.nav.foreldrepenger.domene.typer.AktørId;
 import no.nav.foreldrepenger.domene.typer.Saksnummer;
@@ -67,6 +68,8 @@ class DokumentmottakerInntektsmeldingTest {
     @Mock
     private ProsessTaskTjeneste taskTjeneste;
     @Mock
+    private BehandlingProsesseringTjeneste prosesseringTjeneste;
+    @Mock
     private BehandlendeEnhetTjeneste behandlendeEnhetTjeneste;
     @Mock
     private MottatteDokumentTjeneste mottatteDokumentTjeneste;
@@ -82,7 +85,7 @@ class DokumentmottakerInntektsmeldingTest {
 
     @BeforeEach
     void oppsett() {
-        dokumentmottakerFelles = new DokumentmottakerFelles(repositoryProvider, behandlingRevurderingTjeneste, taskTjeneste, behandlendeEnhetTjeneste,
+        dokumentmottakerFelles = new DokumentmottakerFelles(repositoryProvider, behandlingRevurderingTjeneste, taskTjeneste, prosesseringTjeneste, behandlendeEnhetTjeneste,
                 historikkinnslagTjeneste, mottatteDokumentTjeneste, behandlingsoppretter, mock(TomtUttakTjeneste.class));
 
         dokumentmottakerFelles = Mockito.spy(dokumentmottakerFelles);
@@ -203,9 +206,7 @@ class DokumentmottakerInntektsmeldingTest {
         behandlingRepository.lagre(behandling, behandlingLås);
 
         var revurdering = mock(Behandling.class);
-        when(revurdering.getId()).thenReturn(10L);
         when(revurdering.getFagsak()).thenReturn(behandling.getFagsak());
-        when(revurdering.getSaksnummer()).thenReturn(behandling.getSaksnummer());
 
         var dokumentTypeId = DokumentTypeId.INNTEKTSMELDING;
         var mottattDokument = DokumentmottakTestUtil.byggMottattDokument(dokumentTypeId, behandling.getFagsakId(), "", now(), true,
@@ -228,7 +229,6 @@ class DokumentmottakerInntektsmeldingTest {
         var dokumentTypeId = DokumentTypeId.INNTEKTSMELDING;
         var mottattDokument = DokumentmottakTestUtil.byggMottattDokument(dokumentTypeId, 123L, "", now(), true, "123");
         var førstegangsbehandling = mock(Behandling.class);
-        when(førstegangsbehandling.getSaksnummer()).thenReturn(new Saksnummer("9999"));
         when(behandlingsoppretter.opprettFørstegangsbehandling(fagsak, BehandlingÅrsakType.UDEFINERT, Optional.empty()))
                 .thenReturn(førstegangsbehandling);
 
@@ -280,7 +280,6 @@ class DokumentmottakerInntektsmeldingTest {
         var behandling = mock(Behandling.class);
         // doReturn(fagsak.getId()).when(behandling).getFagsakId();
         doReturn(fagsak).when(behandling).getFagsak();
-        doReturn(saksnummer).when(behandling).getSaksnummer();
         doReturn(behandling).when(behandlingsoppretter).opprettFørstegangsbehandling(fagsak, BehandlingÅrsakType.RE_ENDRET_INNTEKTSMELDING,
                 Optional.empty());
         /*

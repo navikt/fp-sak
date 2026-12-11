@@ -47,7 +47,7 @@ import no.nav.foreldrepenger.behandlingslager.testutilities.behandling.ScenarioF
 import no.nav.foreldrepenger.behandlingslager.testutilities.behandling.ScenarioMorSøkerEngangsstønad;
 import no.nav.foreldrepenger.behandlingslager.testutilities.behandling.ScenarioMorSøkerForeldrepenger;
 import no.nav.foreldrepenger.behandlingslager.uttak.PeriodeResultatType;
-import no.nav.foreldrepenger.behandlingsprosess.prosessering.task.StartBehandlingTask;
+import no.nav.foreldrepenger.behandlingsprosess.prosessering.BehandlingProsesseringTjeneste;
 import no.nav.foreldrepenger.dbstoette.EntityManagerAwareTest;
 import no.nav.foreldrepenger.domene.typer.AktørId;
 import no.nav.foreldrepenger.domene.typer.Saksnummer;
@@ -77,6 +77,8 @@ class DokumentmottakerSøknadDefaultTest extends EntityManagerAwareTest {
 
     @Mock
     private ProsessTaskTjeneste taskTjeneste;
+    @Mock
+    private BehandlingProsesseringTjeneste prosesseringTjeneste;
     @Mock
     private Behandlingsoppretter behandlingsoppretter;
     @Mock
@@ -110,7 +112,7 @@ class DokumentmottakerSøknadDefaultTest extends EntityManagerAwareTest {
 
         var fagsakRelasjonTjeneste = new FagsakRelasjonTjeneste(repositoryProvider);
         var behandlingRevurderingTjeneste = new BehandlingRevurderingTjeneste(repositoryProvider, fagsakRelasjonTjeneste);
-        dokumentmottakerFelles = new DokumentmottakerFelles(repositoryProvider, behandlingRevurderingTjeneste, taskTjeneste, enhetsTjeneste,
+        dokumentmottakerFelles = new DokumentmottakerFelles(repositoryProvider, behandlingRevurderingTjeneste, taskTjeneste, prosesseringTjeneste, enhetsTjeneste,
                 historikkinnslagTjeneste, mottatteDokumentTjeneste, behandlingsoppretter, mock(TomtUttakTjeneste.class));
         dokumentmottakerFelles = Mockito.spy(dokumentmottakerFelles);
 
@@ -129,7 +131,6 @@ class DokumentmottakerSøknadDefaultTest extends EntityManagerAwareTest {
         var mottattDokument = DokumentmottakTestUtil.byggMottattDokument(dokumentTypeId, fagsakId, "", now(), true, null);
 
         var behandlingMock = mock(Behandling.class);
-        when(behandlingMock.getSaksnummer()).thenReturn(fagsak.getSaksnummer());
         when(behandlingsoppretter.opprettFørstegangsbehandling(eq(fagsak), any(), any())).thenReturn(behandlingMock);
 
         // Act
@@ -149,7 +150,6 @@ class DokumentmottakerSøknadDefaultTest extends EntityManagerAwareTest {
         var mottattDokument = DokumentmottakTestUtil.byggMottattPapirsøknad(DokumentTypeId.UDEFINERT, fagsakId, "", now(), true, null);
 
         var behandlingMock = mock(Behandling.class);
-        when(behandlingMock.getSaksnummer()).thenReturn(fagsak.getSaksnummer());
         when(behandlingsoppretter.opprettFørstegangsbehandling(any(), any(), any())).thenReturn(behandlingMock);
 
         // Act
@@ -233,8 +233,6 @@ class DokumentmottakerSøknadDefaultTest extends EntityManagerAwareTest {
 
         var mottattDokument = DokumentmottakTestUtil.byggMottattDokument(dokumentTypeId, fagsakId, "", now(), true, null);
         var revurdering = mock(Behandling.class);
-        when(revurdering.getId()).thenReturn(10L);
-        when(revurdering.getSaksnummer()).thenReturn(behandling.getSaksnummer());
         doReturn(revurdering).when(behandlingsoppretter).opprettRevurdering(behandling.getFagsak(), BehandlingÅrsakType.RE_ENDRING_FRA_BRUKER);
 
         // Act
@@ -290,7 +288,6 @@ class DokumentmottakerSøknadDefaultTest extends EntityManagerAwareTest {
 
         // Arrange - mock tjenestekall
         var nyBehandling = mock(Behandling.class);
-        doReturn(fagsak.getSaksnummer()).when(nyBehandling).getSaksnummer();
         when(behandlingsoppretter.opprettNyFørstegangsbehandlingMedImOgVedleggFraForrige(eq(fagsak), any(), any(), anyBoolean()))
                 .thenReturn(nyBehandling);
         when(behandlingsoppretter.erAvslåttBehandling(behandling)).thenReturn(Boolean.TRUE);
@@ -304,7 +301,7 @@ class DokumentmottakerSøknadDefaultTest extends EntityManagerAwareTest {
         // Assert - verifiser flyt
         verify(behandlingsoppretter).opprettNyFørstegangsbehandlingMedImOgVedleggFraForrige(fagsak, BehandlingÅrsakType.RE_ENDRING_FRA_BRUKER,
                 behandling, false);
-        verify(taskTjeneste).lagre(any(ProsessTaskData.class));
+        verify(prosesseringTjeneste).opprettTasksForStartBehandling(nyBehandling);
     }
 
     @Test
@@ -317,7 +314,6 @@ class DokumentmottakerSøknadDefaultTest extends EntityManagerAwareTest {
 
         // Arrange - mock tjenestekall
         var nyBehandling = mock(Behandling.class);
-        doReturn(saksnummer).when(nyBehandling).getSaksnummer();
 
         // Act - send inn søknad
         var fagsakId = fagsak.getId();
@@ -331,7 +327,7 @@ class DokumentmottakerSøknadDefaultTest extends EntityManagerAwareTest {
         // Assert - verifiser flyt
         verify(behandlingsoppretter).opprettNyFørstegangsbehandlingMedImOgVedleggFraForrige(fagsak, BehandlingÅrsakType.RE_ENDRING_FRA_BRUKER, null,
                 false);
-        verify(taskTjeneste).lagre(any(ProsessTaskData.class));
+        verify(prosesseringTjeneste).opprettTasksForStartBehandling(nyBehandling);
     }
 
     @Test
@@ -402,7 +398,6 @@ class DokumentmottakerSøknadDefaultTest extends EntityManagerAwareTest {
         var dokumentTypeId = DokumentTypeId.SØKNAD_FORELDREPENGER_FØDSEL;
 
         var mottattDokument = DokumentmottakTestUtil.byggMottattDokument(dokumentTypeId, fagsakId, "", now(), true, null);
-        var captor = ArgumentCaptor.forClass(ProsessTaskData.class);
         doReturn(true).when(behandlingsoppretter).erBehandlingOgFørstegangsbehandlingHenlagt(behandling.getFagsak());
         doReturn(behandling).when(behandlingsoppretter).opprettNyFørstegangsbehandlingMedImOgVedleggFraForrige(eq(behandling.getFagsak()), any(),
                 any(), anyBoolean());
@@ -414,9 +409,7 @@ class DokumentmottakerSøknadDefaultTest extends EntityManagerAwareTest {
         verify(dokumentmottaker).håndterAvsluttetTidligereBehandling(mottattDokument, behandling.getFagsak(), null);
 
         // Verifiser at korrekt prosesstask for vurder dokument blir opprettet
-        verify(taskTjeneste).lagre(captor.capture());
-        var prosessTaskData = captor.getValue();
-        assertThat(prosessTaskData.taskType()).isEqualTo(TaskType.forProsessTask(StartBehandlingTask.class));
+        verify(prosesseringTjeneste).opprettTasksForStartBehandling(any());
     }
 
     @Test
@@ -462,7 +455,6 @@ class DokumentmottakerSøknadDefaultTest extends EntityManagerAwareTest {
         var dokumentTypeId = DokumentTypeId.SØKNAD_FORELDREPENGER_FØDSEL;
 
         var mottattDokument = DokumentmottakTestUtil.byggMottattDokument(dokumentTypeId, fagsakId, "", now(), true, null);
-        var captor = ArgumentCaptor.forClass(ProsessTaskData.class);
         doReturn(true).when(behandlingsoppretter).erOpphørtBehandling(behandling);
         doReturn(behandling).when(behandlingsoppretter).opprettNyFørstegangsbehandlingMedImOgVedleggFraForrige(eq(behandling.getFagsak()), any(),
             any(), anyBoolean());
@@ -474,9 +466,7 @@ class DokumentmottakerSøknadDefaultTest extends EntityManagerAwareTest {
         verify(dokumentmottaker).håndterAvslåttEllerOpphørtBehandling(mottattDokument, behandling.getFagsak(),  behandling, null);
 
         // Verifiser at korrekt prosesstask for vurder dokument blir opprettet
-        verify(taskTjeneste).lagre(captor.capture());
-        var prosessTaskData = captor.getValue();
-        assertThat(prosessTaskData.taskType()).isEqualTo(TaskType.forProsessTask(StartBehandlingTask.class));
+        verify(prosesseringTjeneste).opprettTasksForStartBehandling(behandling);
     }
 
     @Test
@@ -494,7 +484,6 @@ class DokumentmottakerSøknadDefaultTest extends EntityManagerAwareTest {
         var dokumentTypeId = DokumentTypeId.SØKNAD_FORELDREPENGER_FØDSEL;
 
         var mottattDokument = DokumentmottakTestUtil.byggMottattDokument(dokumentTypeId, fagsakId, "", now(), true, null);
-        var captor = ArgumentCaptor.forClass(ProsessTaskData.class);
         var uttakPeriode = new ForeldrepengerUttakPeriode.Builder()
             .medTidsperiode(LocalDate.now(), LocalDate.now()).medResultatType(PeriodeResultatType.INNVILGET).build();
         doReturn(true).when(behandlingsoppretter).erOpphørtBehandling(behandling);
@@ -508,9 +497,7 @@ class DokumentmottakerSøknadDefaultTest extends EntityManagerAwareTest {
         verify(dokumentmottaker).håndterAvslåttEllerOpphørtBehandling(mottattDokument, behandling.getFagsak(),  behandling, null);
 
         // Verifiser at korrekt prosesstask for vurder dokument blir opprettet
-        verify(taskTjeneste).lagre(captor.capture());
-        var prosessTaskData = captor.getValue();
-        assertThat(prosessTaskData.taskType()).isEqualTo(TaskType.forProsessTask(StartBehandlingTask.class));
+        verify(prosesseringTjeneste).opprettTasksForStartBehandling(any());
     }
 
     @Test

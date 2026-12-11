@@ -3,7 +3,6 @@ package no.nav.foreldrepenger.domene.fpinntektsmelding;
 import static no.nav.foreldrepenger.behandlingslager.virksomhet.OrgNummer.tilMaskertNummer;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Month;
 import java.time.format.DateTimeFormatter;
@@ -44,7 +43,6 @@ import no.nav.foreldrepenger.domene.typer.Saksnummer;
 import no.nav.foreldrepenger.skjæringstidspunkt.SkjæringstidspunktTjeneste;
 import no.nav.vedtak.felles.prosesstask.api.ProsessTaskData;
 import no.nav.vedtak.felles.prosesstask.api.ProsessTaskTjeneste;
-import no.nav.vedtak.felles.prosesstask.api.TaskType;
 import no.nav.vedtak.konfig.Tid;
 
 @ApplicationScoped
@@ -96,7 +94,7 @@ public class FpInntektsmeldingTjeneste {
     }
 
     private void lagTask(BehandlingReferanse ref, String orgnummer, boolean erInntektsmeldingMottatt) {
-        var taskdata = ProsessTaskData.forTaskType(TaskType.forProsessTask(FpInntektsmeldingTask.class));
+        var taskdata = ProsessTaskData.forProsessTask(FpInntektsmeldingTask.class);
         taskdata.setBehandling(ref.saksnummer().getVerdi(), ref.behandlingId());
         if (orgnummer != null) {
             taskdata.setProperty(FpInntektsmeldingTask.ORGNUMMER, orgnummer);
@@ -105,8 +103,7 @@ public class FpInntektsmeldingTjeneste {
             taskdata.setProperty(FpInntektsmeldingTask.ER_INNTEKTSMELDING_MOTTATT, Boolean.TRUE.toString());
         }
         var gruppeId = String.format(GRUPPE_ID, ref.saksnummer().getVerdi());
-        taskdata.setGruppe(gruppeId);
-        taskdata.setSekvens(String.valueOf(Instant.now().toEpochMilli()));
+        taskdata.setGlobalRekkefølge(gruppeId);
         prosessTaskTjeneste.lagre(taskdata);
     }
 
@@ -321,14 +318,13 @@ public class FpInntektsmeldingTjeneste {
 
     public void lagLukkForespørselTask(Behandling behandling, OrgNummer orgNummer, ForespørselStatus status) {
         var behandlingId = behandling.getId();
-        var taskdata = ProsessTaskData.forTaskType(TaskType.forProsessTask(LukkForespørslerImTask.class));
+        var taskdata = ProsessTaskData.forProsessTask(LukkForespørslerImTask.class);
         taskdata.setBehandling(behandling.getSaksnummer().getVerdi(), behandlingId);
         if (orgNummer != null) {
             taskdata.setProperty(LukkForespørslerImTask.ORG_NUMMER, orgNummer.getId());
         }
         var gruppeId = String.format(GRUPPE_ID, behandling.getSaksnummer().getVerdi());
-        taskdata.setGruppe(gruppeId);
-        taskdata.setSekvens(String.valueOf(Instant.now().toEpochMilli()));
+        taskdata.setGlobalRekkefølge(gruppeId);
         taskdata.setProperty(LukkForespørslerImTask.STATUS, status.name());
         prosessTaskTjeneste.lagre(taskdata);
     }

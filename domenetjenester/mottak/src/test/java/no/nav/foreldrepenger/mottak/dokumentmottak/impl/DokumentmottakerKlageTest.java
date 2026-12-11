@@ -40,6 +40,7 @@ import no.nav.foreldrepenger.behandlingslager.fagsak.Fagsak;
 import no.nav.foreldrepenger.behandlingslager.testutilities.behandling.ScenarioKlageEngangsstønad;
 import no.nav.foreldrepenger.behandlingslager.testutilities.behandling.ScenarioMorSøkerEngangsstønad;
 import no.nav.foreldrepenger.behandlingsprosess.prosessering.BehandlingOpprettingTjeneste;
+import no.nav.foreldrepenger.behandlingsprosess.prosessering.BehandlingProsesseringTjeneste;
 import no.nav.foreldrepenger.dbstoette.CdiDbAwareTest;
 import no.nav.foreldrepenger.mottak.Behandlingsoppretter;
 import no.nav.foreldrepenger.mottak.dokumentmottak.HistorikkinnslagTjeneste;
@@ -58,6 +59,9 @@ class DokumentmottakerKlageTest {
 
     @Inject
     private ProsessTaskTjeneste taskTjeneste;
+
+    @Inject
+    private BehandlingProsesseringTjeneste prosesseringTjeneste;
 
     @Inject
     private EngangsstønadBeregningRepository beregningRepository;
@@ -85,18 +89,17 @@ class DokumentmottakerKlageTest {
     void oppsett() {
         behandlingRepository = repositoryProvider.getBehandlingRepository();
         var mottatteDokumentTjeneste = mock(MottatteDokumentTjeneste.class);
-        taskTjeneste = mock(ProsessTaskTjeneste.class);
         var behandlendeEnhetTjeneste = mock(BehandlendeEnhetTjeneste.class);
         historikkinnslagTjeneste = mock(HistorikkinnslagTjeneste.class);
         klageVurderingTjeneste = mock(KlageVurderingTjeneste.class);
         var enhet = new OrganisasjonsEnhet("4806", "Nav Drammen");
         lenient().when(behandlendeEnhetTjeneste.finnBehandlendeEnhetFor(any(Fagsak.class))).thenReturn(enhet);
 
-        dokumentmottakerFelles = new DokumentmottakerFelles(repositoryProvider, behandlingRevurderingTjeneste, taskTjeneste, behandlendeEnhetTjeneste,
+        dokumentmottakerFelles = new DokumentmottakerFelles(repositoryProvider, behandlingRevurderingTjeneste, taskTjeneste, prosesseringTjeneste, behandlendeEnhetTjeneste,
             historikkinnslagTjeneste, mottatteDokumentTjeneste, behandlingsoppretter, mock(TomtUttakTjeneste.class));
         dokumentmottakerFelles = Mockito.spy(dokumentmottakerFelles);
         var behOpprettTjeneste = new BehandlingOpprettingTjeneste(behandlingskontrollTjeneste, behandlendeEnhetTjeneste,
-            repositoryProvider.getHistorikkinnslagRepository(), taskTjeneste);
+            repositoryProvider.getHistorikkinnslagRepository(), prosesseringTjeneste);
 
         dokumentmottaker = new DokumentmottakerKlage(repositoryProvider, behOpprettTjeneste, dokumentmottakerFelles,
                 klageVurderingTjeneste);

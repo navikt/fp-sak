@@ -114,6 +114,7 @@ public class VurderOpphørAvYtelser {
         var prosessTaskData = ProsessTaskData.forProsessTask(HåndterOpphørAvYtelserTask.class);
         prosessTaskData.setFagsak(sakOpphør.getSaksnummer().getVerdi());
         prosessTaskData.setProperty(HåndterOpphørAvYtelserTask.BESKRIVELSE_KEY, String.format("Overlapp identifisert: Vurder saksnr %s vedtak i saksnr %s", sakOpphør.getSaksnummer(), fersktVedtak.getSaksnummer()));
+        prosessTaskData.setKorrelertGruppeRekkefølge(sakOpphør.getSaksnummer().getVerdi());
         taskTjeneste.lagre(prosessTaskData);
     }
 
@@ -128,6 +129,7 @@ public class VurderOpphørAvYtelser {
         }
 
         prosessTaskData.setFagsak(sakOpphør.getSaksnummer().getVerdi());
+        prosessTaskData.setKorrelertGruppeRekkefølge(sakOpphør.getSaksnummer().getVerdi());
         taskTjeneste.lagre(prosessTaskData);
     }
 

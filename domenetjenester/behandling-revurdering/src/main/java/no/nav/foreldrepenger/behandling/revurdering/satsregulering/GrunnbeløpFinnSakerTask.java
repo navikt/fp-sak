@@ -89,6 +89,7 @@ public class GrunnbeløpFinnSakerTask implements ProsessTaskHandler {
     private void opprettReguleringTask(Saksnummer saksnummer, String callId) {
         var prosessTaskData = ProsessTaskData.forProsessTask(GrunnbeløpReguleringTask.class);
         prosessTaskData.setFagsak(saksnummer.getVerdi());
+        prosessTaskData.setKorrelertGruppeRekkefølge(saksnummer.getVerdi());
         prosessTaskData.setCallId(callId + "_" + saksnummer.getVerdi());
         taskTjeneste.lagre(prosessTaskData);
     }

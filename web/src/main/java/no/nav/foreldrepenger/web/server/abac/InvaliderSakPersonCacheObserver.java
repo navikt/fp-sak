@@ -27,7 +27,7 @@ public class InvaliderSakPersonCacheObserver  {
         if (MDCOperations.getCallId() == null) MDCOperations.putCallId();
         var prosessTaskData = ProsessTaskData.forProsessTask(InvaliderSakPersonCacheTask.class);
         prosessTaskData.setProperty(InvaliderSakPersonCacheTask.INVALIDER_SAK, event.saksnummer().getVerdi());
-        prosessTaskData.setGruppe("invalidtask-" + event.saksnummer().getVerdi() + "-" + System.currentTimeMillis());
+        prosessTaskData.setGlobalRekkefølge("invalidtask-" + event.saksnummer().getVerdi());
         prosessTaskTjeneste.lagre(prosessTaskData);
     }
 }

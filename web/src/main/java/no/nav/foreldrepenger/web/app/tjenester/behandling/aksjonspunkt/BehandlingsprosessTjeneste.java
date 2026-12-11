@@ -172,7 +172,7 @@ public class BehandlingsprosessTjeneste {
         if (behandlingProsesseringTjeneste.finnesTasksForPolling(behandling).isPresent()) {
             throw new FunksjonellException("FP-572345", "Finnes aktive tasks", "Vent til registeroppdatering er ferdig");
         }
-        var gruppe = new ProsessTaskGruppe();
+        var gruppe = ProsessTaskGruppe.forKorrelertGruppeRekkefølge(behandling.getSaksnummer().getVerdi());
 
         var åpneBehandlingForEndringerTask = ProsessTaskData.forProsessTask(ÅpneBehandlingForEndringerTask.class);
         åpneBehandlingForEndringerTask.setBehandling(behandling.getSaksnummer().getVerdi(), behandling.getId());

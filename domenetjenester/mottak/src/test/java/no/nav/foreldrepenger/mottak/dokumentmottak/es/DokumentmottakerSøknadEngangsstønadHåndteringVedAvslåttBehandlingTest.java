@@ -15,6 +15,7 @@ import no.nav.foreldrepenger.behandlingslager.behandling.BehandlingÅrsakType;
 import no.nav.foreldrepenger.behandlingslager.behandling.vedtak.VedtakResultatType;
 import no.nav.foreldrepenger.behandlingslager.behandling.vilkår.Avslagsårsak;
 import no.nav.foreldrepenger.behandlingslager.fagsak.FagsakYtelseType;
+import no.nav.foreldrepenger.behandlingsprosess.prosessering.BehandlingProsesseringTjeneste;
 import no.nav.foreldrepenger.mottak.Behandlingsoppretter;
 import no.nav.foreldrepenger.mottak.dokumentmottak.HistorikkinnslagTjeneste;
 import no.nav.foreldrepenger.mottak.dokumentmottak.MottatteDokumentTjeneste;
@@ -56,6 +57,7 @@ class DokumentmottakerSøknadEngangsstønadHåndteringVedAvslåttBehandlingTest 
         var felles = new DokumentmottakerFelles(repositoryProvider,
                 behandlingRevurderingTjeneste,
             taskrepo,
+            mock(BehandlingProsesseringTjeneste.class),
             enhetsTjeneste,
             mockHist,
             mockMD,
@@ -98,6 +100,7 @@ class DokumentmottakerSøknadEngangsstønadHåndteringVedAvslåttBehandlingTest 
         var felles = new DokumentmottakerFelles(repositoryProvider,
                 behandlingRevurderingTjeneste,
             taskrepo,
+            mock(BehandlingProsesseringTjeneste.class),
             enhetsTjeneste,
             mockHist,
             mockMD,

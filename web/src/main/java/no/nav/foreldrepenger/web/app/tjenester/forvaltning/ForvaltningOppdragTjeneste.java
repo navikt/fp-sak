@@ -81,7 +81,7 @@ class ForvaltningOppdragTjeneste {
         var behandling = behandlingRepository.hentBehandling(behandlingId);
         var oppdragskontroll = økonomioppdragRepository.finnOppdragForBehandling(behandling.getId())
             .orElseThrow(() -> new IllegalArgumentException("Fant ikke oppdragskontroll for behandlingId=" + behandlingId));
-        var vurderØkonomiTask = taskTjeneste.finn(oppdragskontroll.getProsessTaskId());
+        var vurderØkonomiTask = taskTjeneste.hent(oppdragskontroll.getProsessTaskId());
 
         validerUferdigProsesstask(vurderØkonomiTask);
 
@@ -98,12 +98,13 @@ class ForvaltningOppdragTjeneste {
         var behandling = behandlingRepository.hentBehandling(behandlingId);
         var oppdragskontroll = økonomioppdragRepository.finnOppdragForBehandling(behandling.getId())
             .orElseThrow(() -> new IllegalArgumentException("Fant ikke oppdragskontroll for behandlingId=" + behandlingId));
-        var vurderØkonomiTask = taskTjeneste.finn(oppdragskontroll.getProsessTaskId());
+        var vurderØkonomiTask = taskTjeneste.hent(oppdragskontroll.getProsessTaskId());
 
         validerFerdigProsesstask(vurderØkonomiTask);
-
+        var nyVurderØkonomiTask = ProsessTaskData.forTaskType(vurderØkonomiTask.taskType());
+        nyVurderØkonomiTask.kopierDataFra(vurderØkonomiTask);
+        taskTjeneste.venterHendelse(nyVurderØkonomiTask.getId(), BehandleØkonomioppdragKvittering.ØKONOMI_OPPDRAG_KVITTERING);
         utførPatching(dto, behandling, oppdragskontroll);
-        byttStatusTilVenterPåKvittering(vurderØkonomiTask);
         lagSendØkonomioppdragTask(vurderØkonomiTask, true);
 
         LOG.warn("Patchet oppdrag for behandling={} og kjører prosesstask for å sende. Ta kontakt med Team Foreldrepenger for å avsjekke resultatet.",
@@ -199,14 +200,9 @@ class ForvaltningOppdragTjeneste {
         }
     }
 
-    private void byttStatusTilVenterPåKvittering(ProsessTaskData task) {
-        task.venterPåHendelse(BehandleØkonomioppdragKvittering.ØKONOMI_OPPDRAG_KVITTERING);
-        taskTjeneste.lagre(task);
-    }
-
     private void lagSendØkonomioppdragTask(ProsessTaskData hovedProsessTask, boolean hardPatch) {
         var sendØkonomiOppdrag = ProsessTaskData.forProsessTask(SendØkonomiOppdragTask.class);
-        sendØkonomiOppdrag.setGruppe(hovedProsessTask.getGruppe());
+        sendØkonomiOppdrag.setSammeGruppeSammeSekvens(hovedProsessTask);
         sendØkonomiOppdrag.setProperty("patchet", hardPatch ? "hardt" : "vanlig"); // for sporing
         sendØkonomiOppdrag.setBehandling(hovedProsessTask.getSaksnummer(), hovedProsessTask.getBehandlingIdAsLong());
         taskTjeneste.lagre(sendØkonomiOppdrag);

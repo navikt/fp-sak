@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -104,19 +106,24 @@ public class ForretningshendelseMottak {
         var forretningshendelse = OVERSETTER.get(hendelseType).apply(dto);
         var saksvelger = saksvelgerProvider.finnSaksvelger(hendelseType);
 
-        var fagsaker = saksvelger.finnRelaterteFagsaker(forretningshendelse);
-        var taskGruppe = new ProsessTaskGruppe();
-        if (ForretningshendelseType.UTFLYTTING.equals(hendelseType) && Endringstype.OPPRETTET.equals(getEndringstype(dto))) {
-            merkUtlandsSakerFlyttBehandlinger(fagsaker.getOrDefault(BehandlingÅrsakType.RE_HENDELSE_UTFLYTTING, List.of()), taskGruppe);
-        }
-        for (var entry : fagsaker.entrySet()) {
-            entry.getValue().stream()
-                .map(fagsak -> opprettProsesstaskForFagsak(fagsak, hendelseType, entry.getKey()))
-                .sorted(Comparator.comparing(ProsessTaskData::getNesteKjøringEtter)) // Unngå at den med 0 tidsoffsett ligger i sekvens etter den med offset
+        Map<BehandlingÅrsakType, List<Fagsak>> årsakFagsakMap = saksvelger.finnRelaterteFagsaker(forretningshendelse);
+        List<ProsessTaskData> flyttetasks = ForretningshendelseType.UTFLYTTING.equals(hendelseType) && Endringstype.OPPRETTET.equals(getEndringstype(dto))
+            ? merkUtlandsSakerFlyttBehandlinger(årsakFagsakMap.getOrDefault(BehandlingÅrsakType.RE_HENDELSE_UTFLYTTING, List.of()))
+            : List.of();
+        List<ProsessTaskData> hendelsetasks = årsakFagsakMap.entrySet().stream()
+            .flatMap(e -> e.getValue().stream()
+                .map(f -> opprettProsesstaskForFagsak(f, hendelseType, e.getKey())))
+            .toList();
+        var saksummerTasksMap = Stream.concat(flyttetasks.stream(), hendelsetasks.stream())
+            .collect(Collectors.groupingBy(ProsessTaskData::getSaksnummer, Collectors.toList()));
+        for (var sakTasks : saksummerTasksMap.entrySet()) {
+            var taskGruppe = ProsessTaskGruppe.forKorrelertGruppeRekkefølge(sakTasks.getKey());
+            sakTasks.getValue().stream()
+                .sorted(Comparator.comparing(ProsessTaskData::getNesteKjøringEtter)) // Unngå at en med 0 tidsoffset ligger i sekvens etter en med offset;
                 .forEach(taskGruppe::addNesteSekvensiell);
-        }
-        if (!taskGruppe.getTasks().isEmpty()) {
-            taskTjeneste.lagre(taskGruppe);
+            if (!taskGruppe.getTasks().isEmpty()) {
+                taskTjeneste.lagre(taskGruppe);
+            }
         }
     }
 
@@ -190,7 +197,7 @@ public class ForretningshendelseMottak {
         return Endringstype.valueOf(d.getEndringstype().name());
     }
 
-    private void merkUtlandsSakerFlyttBehandlinger(List<Fagsak> saker, ProsessTaskGruppe taskGruppe) {
+    private List<ProsessTaskData> merkUtlandsSakerFlyttBehandlinger(List<Fagsak> saker) {
         saker.forEach(f -> fagsakEgenskapRepository.leggTilFagsakMarkering(f, FagsakMarkering.BOSATT_UTLAND));
         var åpneBehandlingerFlyttes = saker.stream()
             .map(f -> behandlingRepository.hentÅpneBehandlingerForFagsakId(f.getId()))
@@ -198,7 +205,7 @@ public class ForretningshendelseMottak {
             .filter(b -> BehandlendeEnhetTjeneste.getNasjonalEnhet().equals(b.getBehandlendeOrganisasjonsEnhet()))
             .toList();
         // Bytt enhet ved utland for åpne behandlinger - vil sørge for å oppdatere oppgaver
-        åpneBehandlingerFlyttes.stream().map(this::opprettOppdaterEnhetTask).forEach(taskGruppe::addNesteSekvensiell);
+        return åpneBehandlingerFlyttes.stream().map(this::opprettOppdaterEnhetTask).toList();
         // Oppdater LOS-oppgaver (blir nødvendig ved sentralisering av spesialenheter)
         //fagsakTjeneste.hentBehandlingerMedÅpentAksjonspunkt(fagsak).stream().map(this::opprettLosProsessTask).forEach(taskGruppe::addNesteSekvensiell);
     }

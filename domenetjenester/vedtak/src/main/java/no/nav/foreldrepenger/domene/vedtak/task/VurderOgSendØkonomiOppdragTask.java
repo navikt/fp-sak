@@ -76,13 +76,12 @@ public class VurderOgSendØkonomiOppdragTask extends BehandlingProsessTask {
     }
 
     private void oppdaterProsessTask(ProsessTaskData prosessTaskData) {
-        prosessTaskData.venterPåHendelse(BehandleØkonomioppdragKvittering.ØKONOMI_OPPDRAG_KVITTERING);
-        taskTjeneste.lagre(prosessTaskData);
+        taskTjeneste.venterHendelse(prosessTaskData.getId(), BehandleØkonomioppdragKvittering.ØKONOMI_OPPDRAG_KVITTERING);
     }
 
     private void sendØkonomioppdragTask(ProsessTaskData hovedProsessTask, Long behandlingId) {
         var sendØkonomiOppdrag = ProsessTaskData.forProsessTask(SendØkonomiOppdragTask.class);
-        sendØkonomiOppdrag.setGruppe(hovedProsessTask.getGruppe());
+        sendØkonomiOppdrag.setSammeGruppeSammeSekvens(hovedProsessTask);
         sendØkonomiOppdrag.setBehandling(hovedProsessTask.getSaksnummer(), behandlingId);
         taskTjeneste.lagre(sendØkonomiOppdrag);
     }
