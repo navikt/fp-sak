@@ -101,9 +101,10 @@ class ForvaltningOppdragTjeneste {
         var vurderØkonomiTask = taskTjeneste.hent(oppdragskontroll.getProsessTaskId());
 
         validerFerdigProsesstask(vurderØkonomiTask);
-
+        var nyVurderØkonomiTask = ProsessTaskData.forTaskType(vurderØkonomiTask.taskType());
+        nyVurderØkonomiTask.kopierDataFra(vurderØkonomiTask);
+        taskTjeneste.venterHendelse(nyVurderØkonomiTask.getId(), BehandleØkonomioppdragKvittering.ØKONOMI_OPPDRAG_KVITTERING);
         utførPatching(dto, behandling, oppdragskontroll);
-        byttStatusTilVenterPåKvittering(vurderØkonomiTask);
         lagSendØkonomioppdragTask(vurderØkonomiTask, true);
 
         LOG.warn("Patchet oppdrag for behandling={} og kjører prosesstask for å sende. Ta kontakt med Team Foreldrepenger for å avsjekke resultatet.",
@@ -197,10 +198,6 @@ class ForvaltningOppdragTjeneste {
                     dto.getBehandlingUuid(), dto.getFagsystemId());
             }
         }
-    }
-
-    private void byttStatusTilVenterPåKvittering(ProsessTaskData task) {
-        taskTjeneste.venterHendelse(task.getId(), BehandleØkonomioppdragKvittering.ØKONOMI_OPPDRAG_KVITTERING);
     }
 
     private void lagSendØkonomioppdragTask(ProsessTaskData hovedProsessTask, boolean hardPatch) {
