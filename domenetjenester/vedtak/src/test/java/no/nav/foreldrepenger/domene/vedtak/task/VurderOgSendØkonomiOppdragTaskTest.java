@@ -1,6 +1,7 @@
 package no.nav.foreldrepenger.domene.vedtak.task;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -85,8 +86,7 @@ class VurderOgSendØkonomiOppdragTaskTest {
         task.doTask(prosessTaskData);
 
         // Assert
-        verify(prosessTaskData).venterPåHendelse(BehandleØkonomioppdragKvittering.ØKONOMI_OPPDRAG_KVITTERING);
-        verify(repo).lagre(prosessTaskData);
+        verify(repo).venterHendelse(prosessTaskData.getId(), BehandleØkonomioppdragKvittering.ØKONOMI_OPPDRAG_KVITTERING);
     }
 
     @Test
@@ -100,7 +100,7 @@ class VurderOgSendØkonomiOppdragTaskTest {
         // Assert oppretter bare prosesstask for å sende tilkjent ytelse
         verifyNoInteractions(repo);
 
-        verify(prosessTaskData, never()).venterPåHendelse(any());
+        verify(repo, never()).venterHendelse(any(), any());
     }
 
     @Test
@@ -113,7 +113,6 @@ class VurderOgSendØkonomiOppdragTaskTest {
 
         // Assert
         verify(nyOppdragskontrollTjeneste, never()).opprettOppdrag(any());
-        verify(prosessTaskData, never()).venterPåHendelse(any());
-        verify(repo, never()).lagre(any(ProsessTaskData.class));
+        verify(repo, never()).venterHendelse(any(), anyString());
     }
 }

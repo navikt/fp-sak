@@ -42,7 +42,7 @@ public class IAYRegisterdataTjeneste {
         LOG.info("Mottatt callback fra Abakus etter registerinnhenting for behandlingId={}, eksisterendeGrunnlag={}, nyttGrunnlag={}",
             callback.behandlingId(), callback.eksisterendeGrunnlagRef(), callback.oppdatertGrunnlagRef());
 
-        var tasksSomVenterPåSvar = taskTjeneste.finnAktive(ABAKUS_TASK, ProsessTaskStatus.VENTER_SVAR)
+        var tasksSomVenterPåSvar = taskTjeneste.finnAktiveForTaskType(ABAKUS_TASK, ProsessTaskStatus.VENTER_SVAR)
             .stream()
             .filter(it -> it.getBehandlingIdAsLong().equals(callback.behandlingId()))
             .toList();
@@ -56,7 +56,7 @@ public class IAYRegisterdataTjeneste {
     private void mottaHendelse(ProsessTaskData task, UUID oppdatertGrunnlagRef) {
         var props = new Properties();
         props.setProperty(InnhentIAYIAbakusTask.OPPDATERT_GRUNNLAG_KEY, oppdatertGrunnlagRef.toString());
-        taskTjeneste.mottaHendelse(task, InnhentIAYIAbakusTask.IAY_REGISTERDATA_CALLBACK, props);
+        taskTjeneste.mottaHendelse(task.getId(), InnhentIAYIAbakusTask.IAY_REGISTERDATA_CALLBACK, props);
         LOG.info("Behandler hendelse {} i task {}, behandling id {}", InnhentIAYIAbakusTask.IAY_REGISTERDATA_CALLBACK, task.getId(), task.getBehandlingIdAsLong());
     }
 }

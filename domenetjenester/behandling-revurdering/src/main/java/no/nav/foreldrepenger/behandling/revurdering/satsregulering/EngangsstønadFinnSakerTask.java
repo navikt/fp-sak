@@ -75,6 +75,7 @@ public class EngangsstønadFinnSakerTask implements ProsessTaskHandler {
     private void opprettReguleringTask(Saksnummer saksnummer, String callId) {
         var prosessTaskData = ProsessTaskData.forProsessTask(EngangsstønadReguleringTask.class);
         prosessTaskData.setFagsak(saksnummer.getVerdi());
+        prosessTaskData.setKorrelertGruppeRekkefølge(saksnummer.getVerdi());
         prosessTaskData.setCallId(callId + "_" + saksnummer.getVerdi());
         taskTjeneste.lagre(prosessTaskData);
     }

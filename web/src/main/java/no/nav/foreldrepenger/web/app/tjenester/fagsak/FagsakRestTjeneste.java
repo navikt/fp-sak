@@ -223,7 +223,7 @@ public class FagsakRestTjeneste {
             }
             fagsakEgenskapRepository.lagreAlleFagsakMarkeringer(fagsak, nyeMarkeringer);
             lagHistorikkInnslag(fagsak, eksisterende, nyeMarkeringer);
-            var taskGruppe = new ProsessTaskGruppe();
+            var taskGruppe = ProsessTaskGruppe.forKorrelertGruppeRekkefølge(fagsak.getSaksnummer().getVerdi());
             // Bytt enhet ved behov for åpne behandlinger - vil sørge for å oppdatere LOS
             var behandlingerSomBytterEnhet = fagsakTjeneste.hentÅpneBehandlinger(fagsak).stream()
                 .filter(b -> BehandlendeEnhetTjeneste.sjekkSkalOppdatereEnhet(b, nyeMarkeringer).isPresent())

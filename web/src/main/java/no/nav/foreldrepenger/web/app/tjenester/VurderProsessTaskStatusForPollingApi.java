@@ -26,7 +26,7 @@ public class VurderProsessTaskStatusForPollingApi {
     public Optional<AsyncPollingStatus> sjekkStatusNesteProsessTask(String gruppe, Map<String, ProsessTaskData> nesteTask) {
         var maksTidFørNesteKjøring = LocalDateTime.now().plusMinutes(2);
         nesteTask = nesteTask.entrySet().stream()
-            .filter(e -> !e.getValue().getStatus().erKjørt()) // trenger ikke FERDIG
+            .filter(e -> e.getValue().getStatus().erIkkeKjørt()) // trenger ikke FERDIG
             .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 
         if (!nesteTask.isEmpty()) {
@@ -55,7 +55,7 @@ public class VurderProsessTaskStatusForPollingApi {
         if (ProsessTaskStatus.VENTER_SVAR.equals(taskStatus)) {
             return ventPåSvar(gruppe, task, callId);
         }
-        // dekker SUSPENDERT, FEILET, VETO
+        // dekker FEILET
         return håndterFeil(gruppe, task, callId);
     }
 

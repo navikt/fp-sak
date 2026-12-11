@@ -25,6 +25,7 @@ import no.nav.foreldrepenger.behandlingslager.uttak.fp.UttakAktivitetEntitet;
 import no.nav.foreldrepenger.behandlingslager.uttak.fp.UttakResultatPeriodeAktivitetEntitet;
 import no.nav.foreldrepenger.behandlingslager.uttak.fp.UttakResultatPeriodeEntitet;
 import no.nav.foreldrepenger.behandlingslager.uttak.fp.UttakResultatPerioderEntitet;
+import no.nav.foreldrepenger.behandlingsprosess.prosessering.BehandlingProsesseringTjeneste;
 import no.nav.foreldrepenger.dbstoette.CdiDbAwareTest;
 import no.nav.foreldrepenger.mottak.dokumentmottak.MottatteDokumentTjeneste;
 import no.nav.foreldrepenger.mottak.dokumentpersiterer.SøknadUtsettelseUttakDato;
@@ -47,7 +48,8 @@ class DokumentmottakerFellesTest {
         var mottattDokument = mock(MottattDokument.class);
         when(mottatteDokumentTjeneste.finnUtsettelseUttakForSøknad(mottattDokument)).thenReturn(new SøknadUtsettelseUttakDato(
             utsettelseFom, LocalDate.of(2025, 10, 10)));
-        var dokumentmottakerFelles = new DokumentmottakerFelles(behandlingRepositoryProvider, null, null, null, null, mottatteDokumentTjeneste, null,
+        var dokumentmottakerFelles = new DokumentmottakerFelles(behandlingRepositoryProvider, null, null, mock(BehandlingProsesseringTjeneste.class),
+            null, null, mottatteDokumentTjeneste, null,
             tomtUttakTjeneste);
 
         var originalUttakFom = LocalDate.of(2024, 11, 16);

@@ -95,7 +95,6 @@ public class InnhentIAYIAbakusTask extends GenerellProsessTask {
     }
 
     private void settTaskPåVent(ProsessTaskData prosessTaskData) {
-        prosessTaskData.venterPåHendelse(IAY_REGISTERDATA_CALLBACK);
-        taskTjeneste.lagre(prosessTaskData);
+        taskTjeneste.venterHendelse(prosessTaskData.getId(), IAY_REGISTERDATA_CALLBACK);
     }
 }
