@@ -71,6 +71,7 @@ public class AutomatiskEtterkontrollBatchTjeneste implements BatchTjeneste {
     private void opprettEtterkontrollTask(Behandling kandidat, String callId) {
         var prosessTaskData = ProsessTaskData.forProsessTask(AutomatiskEtterkontrollTask.class);
         prosessTaskData.setBehandling(kandidat.getSaksnummer().getVerdi(), kandidat.getId());
+        prosessTaskData.setKorrelertGruppeRekkefølge(kandidat.getSaksnummer().getVerdi());
         prosessTaskData.setCallId(callId + "_" + kandidat.getFagsakId());
         taskTjeneste.lagre(prosessTaskData);
     }

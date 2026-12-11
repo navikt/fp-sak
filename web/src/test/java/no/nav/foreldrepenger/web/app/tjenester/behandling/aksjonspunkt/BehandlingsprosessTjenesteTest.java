@@ -29,7 +29,6 @@ class BehandlingsprosessTjenesteTest {
     private Behandling behandling;
 
     public BehandlingsprosessTjenesteTest() {
-        this.taskData.setGruppe(GRUPPE_1);
         this.behandling = ScenarioMorSøkerForeldrepenger.forFødsel().lagMocked();
     }
 
@@ -80,7 +79,7 @@ class BehandlingsprosessTjenesteTest {
 
     @Test
     void skal_kaste_exception_når_task_neste_kjøring_er_utsatt() {
-        taskData.medNesteKjøringEtter(LocalDateTime.now().plusHours(1));
+        taskData.setNesteKjøringEtter(LocalDateTime.now().plusHours(1));
 
         var sut = initSut(GRUPPE_1, taskData);
         var status = sut.sjekkProsessTaskPågårForBehandling(behandling, GRUPPE_1);

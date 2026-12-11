@@ -40,7 +40,7 @@ public class BatchSupportTjeneste {
      **/
     public void startBatchSchedulerTask() {
         var schedulerType = TaskType.forProsessTask(BatchSchedulerTask.class);
-        var eksisterende = !taskTjeneste.finnAktive(schedulerType, ProsessTaskStatus.KLAR).isEmpty();
+        var eksisterende = !taskTjeneste.finnAktiveForTaskType(schedulerType, ProsessTaskStatus.KLAR).isEmpty();
         if (!eksisterende) {
             var taskData = ProsessTaskData.forProsessTask(BatchSchedulerTask.class);
             taskTjeneste.lagre(taskData);

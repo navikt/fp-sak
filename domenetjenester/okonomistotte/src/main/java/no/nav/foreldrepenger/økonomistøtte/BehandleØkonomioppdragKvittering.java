@@ -18,6 +18,7 @@ import no.nav.foreldrepenger.behandlingslager.økonomioppdrag.OppdragKvittering;
 import no.nav.foreldrepenger.behandlingslager.økonomioppdrag.ØkonomioppdragRepository;
 import no.nav.vedtak.felles.prosesstask.api.ProsessTaskStatus;
 import no.nav.vedtak.felles.prosesstask.api.ProsessTaskTjeneste;
+import no.nav.vedtak.mapper.json.DefaultJsonMapper;
 
 @ApplicationScoped
 @ActivateRequestContext
@@ -28,7 +29,6 @@ public class BehandleØkonomioppdragKvittering {
 
     private ProsessTaskTjeneste taskTjeneste;
     private ØkonomioppdragRepository økonomioppdragRepository;
-    private BehandleNegativeKvitteringTjeneste behandleNegativeKvittering;
 
     private static final Logger LOG = LoggerFactory.getLogger(BehandleØkonomioppdragKvittering.class);
 
@@ -38,11 +38,9 @@ public class BehandleØkonomioppdragKvittering {
 
     @Inject
     public BehandleØkonomioppdragKvittering(ProsessTaskTjeneste taskTjeneste,
-                                            ØkonomioppdragRepository økonomioppdragRepository,
-                                            BehandleNegativeKvitteringTjeneste behandleNegativeKvitteringTjeneste) {
+                                            ØkonomioppdragRepository økonomioppdragRepository) {
         this.taskTjeneste = taskTjeneste;
         this.økonomioppdragRepository = økonomioppdragRepository;
-        this.behandleNegativeKvittering = behandleNegativeKvitteringTjeneste;
     }
 
     /**
@@ -82,29 +80,29 @@ public class BehandleØkonomioppdragKvittering {
             oppdragskontroll.setVenterKvittering(false);
             økonomioppdragRepository.lagre(oppdragskontroll);
 
-            if (oppdaterProsesstask) {
-                //Dersom kvittering viser positivt resultat: La Behandlingskontroll/TaskManager fortsette behandlingen - trigger prosesstask Behandling.Avslutte hvis brev er bekreftet levert
-                var alleViserPositivtResultat = erAlleKvitteringerMedPositivtResultat(oppdragskontroll.getOppdrag110Liste());
-                var prosessTaskId = oppdragskontroll.getProsessTaskId();
+            if (!oppdaterProsesstask) {
+                LOG.info("Oppdaterer ikke prosesstask.");
+                return;
+            }
+
+            //Dersom kvittering viser positivt resultat: La Behandlingskontroll/TaskManager fortsette behandlingen - trigger prosesstask Behandling.Avslutte hvis brev er bekreftet levert
+            var alleViserPositivtResultat = erAlleKvitteringerMedPositivtResultat(oppdragskontroll.getOppdrag110Liste());
+            var prosessTaskId = oppdragskontroll.getProsessTaskId();
+            var prosessTaskData = taskTjeneste.hent(prosessTaskId);
+            if (prosessTaskData.getStatus() == ProsessTaskStatus.VENTER_SVAR) {
                 if (alleViserPositivtResultat) {
                     LOG.info("Alle økonomioppdrag-kvitteringer viser positivt resultat for behandling: {}", behandlingId);
-                    try {
-                        var prosessTaskData = taskTjeneste.finn(prosessTaskId);
-                        if (prosessTaskData.getStatus() == ProsessTaskStatus.VENTER_SVAR) {
-                            taskTjeneste.mottaHendelse(prosessTaskData, ØKONOMI_OPPDRAG_KVITTERING, new Properties());
-                        }
-                    } catch (Exception ex) {
-                        LOG.info("Feil ved oppdatering av prosesstask. Sjekke om task med id {} er i status FERDIG. Hvis ja - ignorer denne meldingen, hvis ikke - opprett en sak.", prosessTaskId);
-                    }
+                    taskTjeneste.mottaHendelse(prosessTaskId, ØKONOMI_OPPDRAG_KVITTERING, new Properties());
                 } else {
                     LOG.warn("Ikke alle økonomioppdrag-kvitteringer viser positivt resultat for behandling: {}", behandlingId);
-                    behandleNegativeKvittering.nullstilleØkonomioppdragTask(prosessTaskId);
+                    var feil = new NegativeKvitteringFeil("Det finnes negativ kvittering for minst en av oppdragsmottakerne.");
+                    taskTjeneste.setVentendeTaskFeilet(prosessTaskData.getId(), DefaultJsonMapper.toJson(feil));
                 }
-            } else {
-                LOG.info("Oppdaterer ikke prosesstask.");
             }
         }
     }
+
+    private record NegativeKvitteringFeil(String feilmelding) { }
 
     private boolean sjekkAlleKvitteringMottatt(List<Oppdrag110> oppdrag110Liste) {
         if (oppdrag110Liste.isEmpty()) {

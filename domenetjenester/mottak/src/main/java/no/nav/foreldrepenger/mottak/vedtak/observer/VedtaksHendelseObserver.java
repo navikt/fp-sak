@@ -19,7 +19,7 @@ import no.nav.foreldrepenger.mottak.vedtak.StartBerørtBehandlingTask;
 import no.nav.foreldrepenger.mottak.vedtak.overlapp.VurderOpphørAvYtelserTask;
 import no.nav.vedtak.felles.prosesstask.api.ProsessTaskData;
 import no.nav.vedtak.felles.prosesstask.api.ProsessTaskTjeneste;
-import no.nav.vedtak.felles.prosesstask.api.TaskType;
+import no.nav.vedtak.felles.prosesstask.api.TaskAnnotering;
 
 @ApplicationScoped
 public class VedtaksHendelseObserver {
@@ -46,7 +46,7 @@ public class VedtaksHendelseObserver {
 
         if (!behandling.erYtelseBehandling()) {
             if (BehandlingType.KLAGE.equals(behandling.getType()) || BehandlingType.ANKE.equals(behandling.getType())) {
-                lagreProsesstaskFor(behandling, TaskType.forProsessTask(MottaKlageAnkeVedtakTask.class), 1);
+                lagreProsesstaskFor(behandling, TaskAnnotering.forProsessTask(MottaKlageAnkeVedtakTask.class), 1);
             }
             return;
         }
@@ -57,27 +57,27 @@ public class VedtaksHendelseObserver {
 
         // Unngå gå i beina på på iverksettingstasker med sen respons fra OS
         if (FagsakYtelseType.FORELDREPENGER.equals(fagsakYtelseType)) {
-            lagreProsesstaskFor(behandling, TaskType.forProsessTask(StartBerørtBehandlingTask.class), ENV.isLocal() ? 1 : 5);
+            lagreProsesstaskFor(behandling, TaskAnnotering.forProsessTask(StartBerørtBehandlingTask.class), ENV.isLocal() ? 1 : 5);
         }
         // Se bort fra avslagsvedtak - de skal ikke føre til opphør av eksisterende ytelse
         if (!VedtakResultatType.AVSLAG.equals(event.vedtak().getVedtakResultatType())) {
-            lagreProsesstaskFor(behandling, TaskType.forProsessTask(VurderOpphørAvYtelserTask.class), ENV.isLocal() ? 2 : 40); // Kafka kan ta tid
+            lagreProsesstaskFor(behandling, TaskAnnotering.forProsessTask(VurderOpphørAvYtelserTask.class), ENV.isLocal() ? 2 : 40); // Kafka kan ta tid
         }
     }
 
     public void observerBehandlingHenlagtEvent(@Observes BehandlingHenlagtEvent event) {
         if (event.behandlingType().erYtelseBehandlingType() && FagsakYtelseType.FORELDREPENGER.equals(event.ytelseType())) {
             lagreProsesstaskFor(event.getBehandlingId(), event.getSaksnummer(),
-                TaskType.forProsessTask(StartBerørtBehandlingTask.class), 0);
+                TaskAnnotering.forProsessTask(StartBerørtBehandlingTask.class), 0);
         }
     }
 
-    void lagreProsesstaskFor(Behandling behandling, TaskType taskType, int delaysecs) {
+    void lagreProsesstaskFor(Behandling behandling, TaskAnnotering taskType, int delaysecs) {
         lagreProsesstaskFor(behandling.getId(), behandling.getSaksnummer(), taskType, delaysecs);
     }
 
-    void lagreProsesstaskFor(Long behandlingId, Saksnummer saksnummer, TaskType taskType, int delaysecs) {
-        var data = ProsessTaskData.forTaskType(taskType);
+    void lagreProsesstaskFor(Long behandlingId, Saksnummer saksnummer, TaskAnnotering taskType, int delaysecs) {
+        var data = ProsessTaskData.forTaskAnnotering(taskType);
         data.setBehandling(saksnummer.getVerdi(), behandlingId);
         data.setNesteKjøringEtter(LocalDateTime.now().plusSeconds(delaysecs));
         taskTjeneste.lagre(data);

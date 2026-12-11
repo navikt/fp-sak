@@ -40,17 +40,9 @@ public class BehandleØkonomioppdragKvitteringTest {
 
     public static final KodeFagområde KODEFAGOMRADE_ES = KodeFagområde.REFUTG;
 
-    public static final KodeFagområde KODEFAGOMRADE_FP = KodeFagområde.FP;
-
-    public static final KodeFagområde KODEFAGOMRADE_FPREF = KodeFagområde.FPREF;
-
     public static final String OPPDRAGGJELDERID = "01010101010";
 
     public static final String SAKSBEHID = "aa000000";
-
-    public static final Integer GRAD = 100;
-
-    public static final String REFUNDERES_ID = "123456789";
 
     public static final String VEDTAKID = "VedtakId";
 
@@ -72,7 +64,6 @@ public class BehandleØkonomioppdragKvitteringTest {
 
     private ProsessTaskTjeneste taskTjeneste;
     private ØkonomioppdragRepository økonomioppdragRepository;
-    private BehandleNegativeKvitteringTjeneste behandleHendelseØkonomioppdrag;
 
     private ProsessTaskData prosessTaskData;
 
@@ -80,11 +71,7 @@ public class BehandleØkonomioppdragKvitteringTest {
     void setUp() {
         taskTjeneste = mock(ProsessTaskTjeneste.class);
         økonomioppdragRepository = mock(ØkonomioppdragRepository.class);
-        behandleHendelseØkonomioppdrag = mock(BehandleNegativeKvitteringTjeneste.class);
-        behandleØkonomioppdragKvittering = new BehandleØkonomioppdragKvittering(
-            taskTjeneste,
-            økonomioppdragRepository,
-            behandleHendelseØkonomioppdrag);
+        behandleØkonomioppdragKvittering = new BehandleØkonomioppdragKvittering(taskTjeneste, økonomioppdragRepository);
 
         var testTask = ProsessTaskData.forTaskType(new TaskType("testTask"));
         testTask.setStatus(ProsessTaskStatus.VENTER_SVAR);
@@ -99,7 +86,7 @@ public class BehandleØkonomioppdragKvitteringTest {
         lagOppdrag110(oppdrag, 1L, KodeFagområde.REFUTG, true, true, false);
 
         when(økonomioppdragRepository.hentOppdragUtenKvittering(FAGSYSTEMID_BRUKER, BEHANDLINGID_ES)).thenReturn(oppdrag.getOppdrag110Liste().get(0));
-        when(taskTjeneste.finn(PROSESSTASKID)).thenReturn(prosessTaskData);
+        when(taskTjeneste.hent(PROSESSTASKID)).thenReturn(prosessTaskData);
         var kvittering = opprettKvittering(KVITTERING_OK, null, KVITTERING_MELDING_OK, FAGSYSTEMID_BRUKER, false);
 
         // Act
@@ -109,7 +96,7 @@ public class BehandleØkonomioppdragKvitteringTest {
         assertThat(oppdrag.getVenterKvittering()).isFalse();
         verify(økonomioppdragRepository).lagre(oppdrag);
         verify(økonomioppdragRepository, times(1)).lagre(any(OppdragKvittering.class));
-        verify(taskTjeneste).mottaHendelse(eq(prosessTaskData), eq(BehandleØkonomioppdragKvittering.ØKONOMI_OPPDRAG_KVITTERING), any());
+        verify(taskTjeneste).mottaHendelse(eq(prosessTaskData.getId()), eq(BehandleØkonomioppdragKvittering.ØKONOMI_OPPDRAG_KVITTERING), any());
     }
 
     @Test
@@ -119,7 +106,7 @@ public class BehandleØkonomioppdragKvitteringTest {
         lagOppdrag110(oppdrag, 1L, KodeFagområde.REFUTG, true, true, false);
 
         when(økonomioppdragRepository.hentOppdragUtenKvittering(FAGSYSTEMID_BRUKER, BEHANDLINGID_ES)).thenReturn(oppdrag.getOppdrag110Liste().get(0));
-        when(taskTjeneste.finn(PROSESSTASKID)).thenReturn(prosessTaskData);
+        when(taskTjeneste.hent(PROSESSTASKID)).thenReturn(prosessTaskData);
         var kvittering = opprettKvittering(KVITTERING_FEIL, KVITTERING_MELDINGKODE_FEIL, KVITTERING_MELDING_FEIL, FAGSYSTEMID_BRUKER, false);
 
         // Act
@@ -141,7 +128,7 @@ public class BehandleØkonomioppdragKvitteringTest {
 
         when(økonomioppdragRepository.hentOppdragUtenKvittering(FAGSYSTEMID_BRUKER, BEHANDLINGID_FP)).thenReturn(oppdragBruker);
         when(økonomioppdragRepository.hentOppdragUtenKvittering(FAGSYSTEMID_ARBEIDSGIVER, BEHANDLINGID_FP)).thenReturn(oppdragAg);
-        when(taskTjeneste.finn(PROSESSTASKID)).thenReturn(prosessTaskData);
+        when(taskTjeneste.hent(PROSESSTASKID)).thenReturn(prosessTaskData);
         var kvittering_1 = opprettKvittering(KVITTERING_OK, null, KVITTERING_MELDING_OK, FAGSYSTEMID_BRUKER, true);
         var kvittering_2 = opprettKvittering(KVITTERING_OK, null, KVITTERING_MELDING_OK, FAGSYSTEMID_ARBEIDSGIVER, true);
 
@@ -153,7 +140,7 @@ public class BehandleØkonomioppdragKvitteringTest {
         assertThat(oppdrag.getVenterKvittering()).isFalse();
         verify(økonomioppdragRepository, times(1)).lagre(oppdrag);
         verify(økonomioppdragRepository, times(2)).lagre(any(OppdragKvittering.class));
-        verify(taskTjeneste).mottaHendelse(eq(prosessTaskData), eq(BehandleØkonomioppdragKvittering.ØKONOMI_OPPDRAG_KVITTERING), any());
+        verify(taskTjeneste).mottaHendelse(eq(prosessTaskData.getId()), eq(BehandleØkonomioppdragKvittering.ØKONOMI_OPPDRAG_KVITTERING), any());
         oppdrag.getOppdrag110Liste().forEach(o110 -> {
             assertThat(o110.getOppdragKvittering()).isNotNull();
             assertThat(o110.getOppdragKvittering().getOppdrag110()).isNotNull();
@@ -169,7 +156,7 @@ public class BehandleØkonomioppdragKvitteringTest {
         OppdragKvittering.builder().medAlvorlighetsgrad(KVITTERING_OK).medOppdrag110(oppdrag110).build();
 
         when(økonomioppdragRepository.hentOppdragUtenKvittering(FAGSYSTEMID_BRUKER, BEHANDLINGID_FP)).thenReturn(oppdrag110);
-        when(taskTjeneste.finn(PROSESSTASKID)).thenReturn(prosessTaskData);
+        when(taskTjeneste.hent(PROSESSTASKID)).thenReturn(prosessTaskData);
         var kvittering_1 = opprettKvittering(KVITTERING_OK, null, KVITTERING_MELDING_OK, FAGSYSTEMID_BRUKER, true);
 
         // Act
@@ -190,7 +177,7 @@ public class BehandleØkonomioppdragKvitteringTest {
         oppdragBruker2.setOpprettetTidspunkt(LocalDateTime.now());
         when(økonomioppdragRepository.hentOppdragUtenKvittering(FAGSYSTEMID_BRUKER, BEHANDLINGID_FP)).thenReturn(oppdragBruker2);
         var kvittering_1 = opprettKvittering(KVITTERING_OK, null, KVITTERING_MELDING_OK, FAGSYSTEMID_BRUKER, true);
-        when(taskTjeneste.finn(PROSESSTASKID)).thenReturn(prosessTaskData);
+        when(taskTjeneste.hent(PROSESSTASKID)).thenReturn(prosessTaskData);
 
         // Act
         behandleØkonomioppdragKvittering.behandleKvittering(kvittering_1);
@@ -198,7 +185,7 @@ public class BehandleØkonomioppdragKvitteringTest {
         // Assert
         assertThat(oppdrag.getVenterKvittering()).isFalse();
         verify(økonomioppdragRepository, times(1)).lagre(oppdrag);
-        verify(taskTjeneste).mottaHendelse(eq(prosessTaskData), eq(BehandleØkonomioppdragKvittering.ØKONOMI_OPPDRAG_KVITTERING), any());
+        verify(taskTjeneste).mottaHendelse(eq(prosessTaskData.getId()), eq(BehandleØkonomioppdragKvittering.ØKONOMI_OPPDRAG_KVITTERING), any());
         oppdrag.getOppdrag110Liste().forEach(o110 -> {
             assertThat(o110.getOppdragKvittering()).isNotNull();
             assertThat(o110.getOppdragKvittering().getOppdrag110()).isNotNull();
@@ -213,7 +200,7 @@ public class BehandleØkonomioppdragKvitteringTest {
         OppdragTestDataHelper.lagOppdrag110FPBruker(oppdrag, FAGSYSTEMID_BRUKER);
 
         when(økonomioppdragRepository.hentOppdragUtenKvittering(FAGSYSTEMID_BRUKER, BEHANDLINGID_FP)).thenReturn(oppdragBruker1);
-        when(taskTjeneste.finn(PROSESSTASKID)).thenReturn(prosessTaskData);
+        when(taskTjeneste.hent(PROSESSTASKID)).thenReturn(prosessTaskData);
         var kvittering_1 = opprettKvittering(KVITTERING_OK, null, KVITTERING_MELDING_OK, FAGSYSTEMID_BRUKER, true);
         var kvittering_2 = opprettKvittering(KVITTERING_OK, null, KVITTERING_MELDING_OK, FAGSYSTEMID_BRUKER, true);
 
@@ -233,7 +220,7 @@ public class BehandleØkonomioppdragKvitteringTest {
 
         when(økonomioppdragRepository.hentOppdragUtenKvittering(FAGSYSTEMID_BRUKER, BEHANDLINGID_FP)).thenReturn(oppdragBruker);
         when(økonomioppdragRepository.hentOppdragUtenKvittering(FAGSYSTEMID_ARBEIDSGIVER, BEHANDLINGID_FP)).thenReturn(oppdragAg);
-        when(taskTjeneste.finn(PROSESSTASKID)).thenReturn(prosessTaskData);
+        when(taskTjeneste.hent(PROSESSTASKID)).thenReturn(prosessTaskData);
         var kvittering_1 = opprettKvittering(KVITTERING_OK, null, KVITTERING_MELDING_OK, FAGSYSTEMID_BRUKER, true);
         var kvittering_2 = opprettKvittering(KVITTERING_FEIL, KVITTERING_MELDINGKODE_FEIL, KVITTERING_MELDING_FEIL, FAGSYSTEMID_ARBEIDSGIVER, true);
 
@@ -246,7 +233,7 @@ public class BehandleØkonomioppdragKvitteringTest {
         verify(økonomioppdragRepository, times(1)).lagre(oppdrag);
         verify(taskTjeneste, never()).mottaHendelse(any(), any(), any());
         verify(økonomioppdragRepository, times(2)).lagre(any(OppdragKvittering.class));
-        verify(behandleHendelseØkonomioppdrag).nullstilleØkonomioppdragTask(any());
+        verify(taskTjeneste).setVentendeTaskFeilet(any(), any());
     }
 
     @Test
@@ -259,7 +246,7 @@ public class BehandleØkonomioppdragKvitteringTest {
         oppdragPositiv.setOpprettetTidspunkt(LocalDateTime.now());
         when(økonomioppdragRepository.hentOppdragUtenKvittering(FAGSYSTEMID_BRUKER, BEHANDLINGID_FP)).thenReturn(oppdragPositiv);
         var kvittering_2 = opprettKvittering(KVITTERING_OK, null, null, FAGSYSTEMID_BRUKER, true);
-        when(taskTjeneste.finn(PROSESSTASKID)).thenReturn(prosessTaskData);
+        when(taskTjeneste.hent(PROSESSTASKID)).thenReturn(prosessTaskData);
 
         // Act
         behandleØkonomioppdragKvittering.behandleKvittering(kvittering_2);
@@ -282,7 +269,7 @@ public class BehandleØkonomioppdragKvitteringTest {
 
         when(økonomioppdragRepository.hentOppdragUtenKvittering(FAGSYSTEMID_BRUKER, BEHANDLINGID_FP)).thenReturn(oppdragNegativ2);
         var kvittering_2 = opprettKvittering(KVITTERING_FEIL, KVITTERING_MELDINGKODE_FEIL, KVITTERING_MELDINGKODE_FEIL, FAGSYSTEMID_BRUKER, true);
-        when(taskTjeneste.finn(PROSESSTASKID)).thenReturn(prosessTaskData);
+        when(taskTjeneste.hent(PROSESSTASKID)).thenReturn(prosessTaskData);
 
         // Act
         behandleØkonomioppdragKvittering.behandleKvittering(kvittering_2);
@@ -305,7 +292,7 @@ public class BehandleØkonomioppdragKvitteringTest {
         when(økonomioppdragRepository.hentOppdragUtenKvittering(FAGSYSTEMID_ARBEIDSGIVER, BEHANDLINGID_FP)).thenReturn(oppdragAg);
         var kvittering_1 = opprettKvittering(KVITTERING_FEIL, KVITTERING_MELDINGKODE_FEIL, KVITTERING_MELDING_FEIL, FAGSYSTEMID_BRUKER, true);
         var kvittering_2 = opprettKvittering(KVITTERING_FEIL, KVITTERING_MELDINGKODE_FEIL, KVITTERING_MELDING_FEIL, FAGSYSTEMID_ARBEIDSGIVER, true);
-        when(taskTjeneste.finn(PROSESSTASKID)).thenReturn(prosessTaskData);
+        when(taskTjeneste.hent(PROSESSTASKID)).thenReturn(prosessTaskData);
 
         // Act
         behandleØkonomioppdragKvittering.behandleKvittering(kvittering_1);
