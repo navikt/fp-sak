@@ -9,6 +9,7 @@ import no.nav.foreldrepenger.domene.modell.kodeverk.FaktaOmBeregningTilfelle;
 import no.nav.foreldrepenger.domene.modell.kodeverk.Hjemmel;
 import no.nav.foreldrepenger.behandlingslager.behandling.beregning.Inntektskategori;
 import no.nav.foreldrepenger.domene.modell.kodeverk.PeriodeÅrsak;
+import no.nav.foreldrepenger.domene.modell.kodeverk.RefusjonUtfallÅrsak;
 import no.nav.foreldrepenger.domene.modell.kodeverk.SammenligningsgrunnlagType;
 
 public class KodeverkFraKalkulusMapper {
@@ -100,6 +101,17 @@ public class KodeverkFraKalkulusMapper {
             case UTDANNINGSPERMISJON -> OpptjeningAktivitetType.UTDANNINGSPERMISJON;
             case UDEFINERT -> OpptjeningAktivitetType.UDEFINERT;
             case SYKEPENGER_AV_DAGPENGER, PLEIEPENGER_AV_DAGPENGER -> throw new IllegalStateException(ukjentKodeFeil("opptjeningAktivitetType", opptjeningtype.getKode()));
+        };
+    }
+
+    public static RefusjonUtfallÅrsak mapRefusjonUtfallÅrsak(
+        no.nav.folketrygdloven.kalkulus.kodeverk.RefusjonUtfallÅrsak utfallÅrsak) {
+        return switch (utfallÅrsak) {
+            case IKKE_INNENFOR_FRIST -> RefusjonUtfallÅrsak.IKKE_INNENFOR_FRIST;
+            case UTMELDT -> RefusjonUtfallÅrsak.UTMELDT;
+            case ALLEREDE_DIREKTE_UTBETALT -> RefusjonUtfallÅrsak.ALLEREDE_DIREKTE_UTBETALT;
+            case AVTALT_MED_ARBEIDSGIVER -> RefusjonUtfallÅrsak.AVTALT_MED_ARBEIDSGIVER;
+            case null -> null;
         };
     }
 

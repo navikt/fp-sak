@@ -19,6 +19,7 @@ import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.Ytelses
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.GraderingAktivitetType;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.OppgittFordelingEntitet;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.OppgittPeriodeBuilder;
+import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.OppgittPeriodeEntitet;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.UttakPeriodeType;
 import no.nav.foreldrepenger.behandlingslager.testutilities.behandling.ScenarioMorSøkerForeldrepenger;
 import no.nav.foreldrepenger.behandlingslager.virksomhet.Arbeidsgiver;
@@ -99,6 +100,52 @@ class BeregningGraderingTjenesteTest {
         assertThat(sortertListe.get(3).arbeidsgiver()).isEqualTo(gradering4.getArbeidsgiver());
         assertThat(sortertListe.get(3).aktivitetStatus()).isEqualTo(AktivitetStatus.FRILANSER);
         assertThat(sortertListe.get(3).arbeidsprosent()).isEqualByComparingTo(gradering4.getArbeidsprosent());
+    }
+
+    @Test
+    void slår_sammen_tilstøtende_søknadsperioder_med_lik_gradering() {
+        var arbeidsgiver = Arbeidsgiver.virksomhet("123");
+        // Søknadsperioden er delt opp på onsdager, f.eks. pga ulik tidligst mottatt dato
+        OppgittPeriodeEntitet mandagTilTirsdag = gradertPeriode(LocalDate.of(2027, 1, 18), LocalDate.of(2027, 1, 19), arbeidsgiver, new BigDecimal("50"));
+        OppgittPeriodeEntitet onsdag = gradertPeriode(LocalDate.of(2027, 1, 20), LocalDate.of(2027, 1, 20), arbeidsgiver, new BigDecimal("50.00"));
+        OppgittPeriodeEntitet torsdagTilTirsdag = gradertPeriode(LocalDate.of(2027, 1, 21), LocalDate.of(2027, 1, 26), arbeidsgiver, new BigDecimal("50"));
+        var fordeling = new OppgittFordelingEntitet(List.of(torsdagTilTirsdag, mandagTilTirsdag, onsdag), false);
+        Behandling behandling = scenario.lagMocked();
+        medFordeling(behandling, fordeling);
+
+        List<PeriodeMedGradering> graderinger = beregningGraderingTjeneste.finnPerioderMedGradering(BehandlingReferanse.fra(behandling));
+
+        assertThat(graderinger).hasSize(1);
+        assertThat(graderinger.getFirst().fom()).isEqualTo(LocalDate.of(2027, 1, 18));
+        assertThat(graderinger.getFirst().tom()).isEqualTo(LocalDate.of(2027, 1, 26));
+        assertThat(graderinger.getFirst().arbeidsgiver()).isEqualTo(arbeidsgiver);
+        assertThat(graderinger.getFirst().aktivitetStatus()).isEqualTo(AktivitetStatus.ARBEIDSTAKER);
+        assertThat(graderinger.getFirst().arbeidsprosent()).isEqualByComparingTo(BigDecimal.valueOf(50));
+    }
+
+    @Test
+    void slår_ikke_sammen_gradering_med_hull_eller_ulik_arbeidsgiver() {
+        var arbeidsgiver = Arbeidsgiver.virksomhet("123");
+        OppgittPeriodeEntitet første = gradertPeriode(LocalDate.of(2027, 1, 18), LocalDate.of(2027, 1, 19), arbeidsgiver, BigDecimal.TEN);
+        OppgittPeriodeEntitet etterHull = gradertPeriode(LocalDate.of(2027, 1, 21), LocalDate.of(2027, 1, 22), arbeidsgiver, BigDecimal.TEN);
+        OppgittPeriodeEntitet annenArbeidsgiver = gradertPeriode(LocalDate.of(2027, 1, 23), LocalDate.of(2027, 1, 29), Arbeidsgiver.virksomhet("456"), BigDecimal.TEN);
+        var fordeling = new OppgittFordelingEntitet(List.of(første, etterHull, annenArbeidsgiver), false);
+        Behandling behandling = scenario.lagMocked();
+        medFordeling(behandling, fordeling);
+
+        List<PeriodeMedGradering> graderinger = beregningGraderingTjeneste.finnPerioderMedGradering(BehandlingReferanse.fra(behandling));
+
+        assertThat(graderinger).hasSize(3);
+    }
+
+    private static OppgittPeriodeEntitet gradertPeriode(LocalDate fom, LocalDate tom, Arbeidsgiver arbeidsgiver, BigDecimal arbeidsprosent) {
+        return OppgittPeriodeBuilder.ny()
+            .medArbeidsgiver(arbeidsgiver)
+            .medArbeidsprosent(arbeidsprosent)
+            .medGraderingAktivitetType(GraderingAktivitetType.ARBEID)
+            .medPeriode(fom, tom)
+            .medPeriodeType(UttakPeriodeType.FELLESPERIODE)
+            .build();
     }
 
     private void medFordeling(Behandling behandling, OppgittFordelingEntitet fordeling) {

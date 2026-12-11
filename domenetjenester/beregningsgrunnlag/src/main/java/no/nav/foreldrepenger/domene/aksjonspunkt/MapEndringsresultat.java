@@ -56,7 +56,7 @@ public class MapEndringsresultat {
             periodeDto.fom(),
             periodeDto.tom(),
             periodeDto.refusjonPrMnd(),
-            periodeDto.utfallÅrsak());
+            KodeverkFraKalkulusMapper.mapRefusjonUtfallÅrsak(periodeDto.utfallÅrsak()));
     }
 
     private static List<no.nav.foreldrepenger.domene.aksjonspunkt.BeregningAktivitetEndring> mapBeregningAktivitetEndringer(no.nav.foreldrepenger.kalkulus.kontrakt.response.håndtering.BeregningAktiviteterEndring beregningAktiviteterEndring) {
