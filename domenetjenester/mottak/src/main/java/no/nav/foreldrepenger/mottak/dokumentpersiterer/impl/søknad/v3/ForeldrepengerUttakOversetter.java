@@ -37,6 +37,7 @@ import no.nav.vedtak.felles.xml.soeknad.kodeverk.v3.MorsAktivitetsTyper;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Gradering;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.LukketPeriodeMedVedlegg;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Oppholdsperiode;
+import no.nav.vedtak.felles.xml.soeknad.uttak.v3.OverfoeringGradering;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Overfoeringsperiode;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Person;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Utsettelsesperiode;
@@ -180,15 +181,22 @@ public class ForeldrepengerUttakOversetter  {
             case Oppholdsperiode oppholdsperiode -> oppgittPeriodeBuilder
                 .medÅrsak(OppholdÅrsak.fraKode(oppholdsperiode.getAarsak().getKode()))
                 .medPeriodeType(UttakPeriodeType.UDEFINERT);
-            case Overfoeringsperiode overfoeringsperiode -> oppgittPeriodeBuilder
-                .medÅrsak(OverføringÅrsak.fraKode(overfoeringsperiode.getAarsak().getKode()))
-                .medPeriodeType(UttakPeriodeType.fraKode(overfoeringsperiode.getOverfoeringAv().getKode()));
+            case Overfoeringsperiode overfoeringsperiode -> oversettOverføringsperiode(oppgittPeriodeBuilder, overfoeringsperiode);
 
             case Utsettelsesperiode utsettelsesperiode -> oversettUtsettelsesperiode(oppgittPeriodeBuilder, utsettelsesperiode);
             default -> throw new IllegalStateException("Ukjent periodetype.");
 
         }
         return oppgittPeriodeBuilder.build();
+    }
+
+    private void oversettOverføringsperiode(OppgittPeriodeBuilder oppgittPeriodeBuilder, Overfoeringsperiode overfoeringsperiode) {
+        var årsak = OverføringÅrsak.fraKode(overfoeringsperiode.getAarsak().getKode());
+        oppgittPeriodeBuilder.medÅrsak(årsak).medPeriodeType(UttakPeriodeType.fraKode(overfoeringsperiode.getOverfoeringAv().getKode()));
+        var gradering = overfoeringsperiode.getGradering();
+        if (gradering != null) {
+            oversettGradering(oppgittPeriodeBuilder, GraderingInfo.fra(gradering));
+        }
     }
 
     private void oversettUtsettelsesperiode(OppgittPeriodeBuilder oppgittPeriodeBuilder,
@@ -215,7 +223,7 @@ public class ForeldrepengerUttakOversetter  {
             oppgittPeriodeBuilder.medSamtidigUttaksprosent(
                 new SamtidigUttaksprosent(periode.getSamtidigUttakProsent()));
         } else if (periode instanceof Gradering gradering) {
-            oversettGradering(oppgittPeriodeBuilder, gradering);
+            oversettGradering(oppgittPeriodeBuilder, GraderingInfo.fra(gradering));
         }
         if (periode.getMorsAktivitetIPerioden() != null && !periode.getMorsAktivitetIPerioden().getKode().isEmpty()) {
             oppgittPeriodeBuilder.medMorsAktivitet(
@@ -227,20 +235,39 @@ public class ForeldrepengerUttakOversetter  {
         return periode.isOenskerSamtidigUttak() != null && periode.isOenskerSamtidigUttak();
     }
 
-    private void oversettGradering(OppgittPeriodeBuilder oppgittPeriodeBuilder, Gradering gradering) {
-        var arbeidsgiverFraSøknad = gradering.getArbeidsgiver();
-        if (arbeidsgiverFraSøknad != null) {
-            var arbeidsgiver = oversettArbeidsgiver(arbeidsgiverFraSøknad);
+    private void oversettGradering(OppgittPeriodeBuilder oppgittPeriodeBuilder, GraderingInfo gradering) {
+        if (gradering.arbeidsgiver() != null) {
+            var arbeidsgiver = oversettArbeidsgiver(gradering.arbeidsgiver());
             oppgittPeriodeBuilder.medArbeidsgiver(arbeidsgiver);
         }
 
-        if (!gradering.isErArbeidstaker() && !gradering.isErFrilanser() && !gradering.isErSelvstNæringsdrivende()) {
+        if (!gradering.erArbeidstaker() && !gradering.erFrilanser() && !gradering.erSelvstendigNæringsdrivende()) {
             throw new IllegalArgumentException("Graderingsperioder må enten ha valgt at/fl/sn");
         }
 
-        oppgittPeriodeBuilder.medGraderingAktivitetType(GraderingAktivitetType.from(gradering.isErArbeidstaker(), gradering.isErFrilanser(),
-            gradering.isErSelvstNæringsdrivende()));
-        oppgittPeriodeBuilder.medArbeidsprosent(BigDecimal.valueOf(gradering.getArbeidtidProsent()));
+        oppgittPeriodeBuilder.medGraderingAktivitetType(
+            GraderingAktivitetType.from(gradering.erArbeidstaker(), gradering.erFrilanser(), gradering.erSelvstendigNæringsdrivende()));
+        oppgittPeriodeBuilder.medArbeidsprosent(BigDecimal.valueOf(gradering.arbeidstidProsent()));
+    }
+
+    /**
+     * Felles representasjon av Gradering og OverfoeringGradering fra søknaden, som er ulike XSD-typer uten felles supertype.
+     */
+    private record GraderingInfo(no.nav.vedtak.felles.xml.soeknad.uttak.v3.Arbeidsgiver arbeidsgiver,
+                                 boolean erArbeidstaker,
+                                 boolean erFrilanser,
+                                 boolean erSelvstendigNæringsdrivende,
+                                 double arbeidstidProsent) {
+
+        static GraderingInfo fra(Gradering gradering) {
+            return new GraderingInfo(gradering.getArbeidsgiver(), gradering.isErArbeidstaker(), gradering.isErFrilanser(),
+                gradering.isErSelvstNæringsdrivende(), gradering.getArbeidtidProsent());
+        }
+
+        static GraderingInfo fra(OverfoeringGradering gradering) {
+            return new GraderingInfo(gradering.getArbeidsgiver(), gradering.isErArbeidstaker(), gradering.isErFrilanser(),
+                gradering.isErSelvstNæringsdrivende(), gradering.getArbeidtidProsent());
+        }
     }
 
     private Arbeidsgiver oversettArbeidsgiver(no.nav.vedtak.felles.xml.soeknad.uttak.v3.Arbeidsgiver arbeidsgiverFraSøknad) {
