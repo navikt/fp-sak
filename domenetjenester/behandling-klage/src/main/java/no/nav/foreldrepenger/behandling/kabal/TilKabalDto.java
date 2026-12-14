@@ -10,7 +10,6 @@ import no.nav.foreldrepenger.behandlingslager.kodeverk.Fagsystem;
 
 /**
  * Tilpasset versjon av V4 https://kabal-api.intern.dev.nav.no/swagger-ui/index.html?urls.primaryName=external#/kabal-api-external/sendInnSakV4
- *
  * Har utelatt klager, frist, sakMottattKaTidspunkt, hindreAutomatiskSvarbrev, saksbehandlerIdentForTildeling
  */
 public record TilKabalDto(@NotNull KlageAnke type,
@@ -23,8 +22,7 @@ public record TilKabalDto(@NotNull KlageAnke type,
                           @NotNull String forrigeBehandlendeEnhet, // Førsteinstans
                           @NotNull List<DokumentReferanse> tilknyttedeJournalposter,
                           LocalDate brukersKlageMottattVedtaksinstans, // Required Mottattdato?
-                          @NotNull KabalYtelse ytelse,
-                          String kommentar) {
+                          @NotNull KabalYtelse ytelse) {
 
     public static TilKabalDto klage(Behandling behandling,
                                     @NotNull Klager sakenGjelder,
@@ -32,14 +30,13 @@ public record TilKabalDto(@NotNull KlageAnke type,
                                     @NotNull String forrigeBehandlendeEnhet, // Førsteinstans
                                     @NotNull List<DokumentReferanse> tilknyttedeJournalposter,
                                     @NotNull LocalDate brukersKlageMottattVedtaksinstans, // Required Mottattdato?
-                                    List<String> hjemler,
-                                    String kommentar) {
+                                    List<String> hjemler) {
         return new TilKabalDto(KlageAnke.KLAGE,
             sakenGjelder, prosessfullmektig,
             new Sak(behandling.getSaksnummer().getVerdi(), Fagsystem.FPSAK.getOffisiellKode()),
             behandling.getUuid().toString(), behandling.getUuid().toString(),
             hjemler, forrigeBehandlendeEnhet, tilknyttedeJournalposter,
-            brukersKlageMottattVedtaksinstans, mapYtelseType(behandling), kommentar);
+            brukersKlageMottattVedtaksinstans, mapYtelseType(behandling));
     }
 
     public record Sak(@NotNull String fagsakId, @NotNull String fagsystem) {}
