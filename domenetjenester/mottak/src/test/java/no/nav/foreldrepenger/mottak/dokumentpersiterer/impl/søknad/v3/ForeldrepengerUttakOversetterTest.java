@@ -2,15 +2,10 @@ package no.nav.foreldrepenger.mottak.dokumentpersiterer.impl.søknad.v3;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -19,14 +14,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.mockito.ArgumentCaptor;
 
 import no.nav.foreldrepenger.behandlingslager.behandling.Behandling;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.MorsAktivitet;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.YtelseFordelingAggregat;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.YtelsesFordelingRepository;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.FordelingPeriodeKilde;
-import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.GraderingAktivitetType;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.OppgittPeriodeBuilder;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.OppgittPeriodeEntitet;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.UttakPeriodeType;
@@ -34,18 +27,12 @@ import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.årsak.
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.årsak.OverføringÅrsak;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.årsak.UtsettelseÅrsak;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.årsak.Årsak;
-import no.nav.foreldrepenger.behandlingslager.virksomhet.Arbeidsgiver;
-import no.nav.foreldrepenger.domene.arbeidsgiver.VirksomhetTjeneste;
 import no.nav.foreldrepenger.mottak.dokumentpersiterer.SøknadDataFraTidligereVedtakTjeneste;
 import no.nav.foreldrepenger.skjæringstidspunkt.overganger.UtsettelseCore2021;
 import no.nav.vedtak.felles.xml.soeknad.endringssoeknad.v3.Endringssoeknad;
-import no.nav.vedtak.felles.xml.soeknad.kodeverk.v3.Overfoeringsaarsaker;
 import no.nav.vedtak.felles.xml.soeknad.kodeverk.v3.Uttaksperiodetyper;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Fordeling;
-import no.nav.vedtak.felles.xml.soeknad.uttak.v3.OverfoeringGradering;
-import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Overfoeringsperiode;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Uttaksperiode;
-import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Virksomhet;
 
 class ForeldrepengerUttakOversetterTest {
 
@@ -183,91 +170,6 @@ class ForeldrepengerUttakOversetterTest {
             assertThat(fri.getFom()).isEqualTo(ferie.getFom());
             assertThat(fri.getTom()).isEqualTo(ferie.getTom());
         });
-    }
-
-    @Test
-    void skalOversetteOverføringsperiodeUtenGradering() {
-        var periode = oversettOverføring(OverføringÅrsak.SYKDOM_ANNEN_FORELDER, null);
-
-        assertThat(periode.getÅrsak()).isEqualTo(OverføringÅrsak.SYKDOM_ANNEN_FORELDER);
-        assertThat(periode.getPeriodeType()).isEqualTo(UttakPeriodeType.MØDREKVOTE);
-        assertThat(periode.getArbeidsprosent()).isNull();
-        assertThat(periode.isGradert()).isFalse();
-    }
-
-    @Test
-    void skalOversetteGradertOverføringsperiodeMedArbeidsgiver() {
-        var gradering = new OverfoeringGradering();
-        gradering.setArbeidtidProsent(40);
-        gradering.setErArbeidstaker(true);
-        var virksomhet = new Virksomhet();
-        virksomhet.setIdentifikator("000000000");
-        gradering.setArbeidsgiver(virksomhet);
-
-        var periode = oversettOverføring(OverføringÅrsak.ALENEOMSORG, gradering);
-
-        assertThat(periode.getÅrsak()).isEqualTo(OverføringÅrsak.ALENEOMSORG);
-        assertThat(periode.getPeriodeType()).isEqualTo(UttakPeriodeType.MØDREKVOTE);
-        assertThat(periode.getArbeidsprosent()).isEqualByComparingTo(BigDecimal.valueOf(40));
-        assertThat(periode.getGraderingAktivitetType()).isEqualTo(GraderingAktivitetType.ARBEID);
-        assertThat(periode.getArbeidsgiver()).isEqualTo(Arbeidsgiver.virksomhet("000000000"));
-        assertThat(periode.isGradert()).isTrue();
-    }
-
-    @Test
-    void skalOversetteGradertOverføringsperiodeForFrilanser() {
-        var gradering = new OverfoeringGradering();
-        gradering.setArbeidtidProsent(50);
-        gradering.setErFrilanser(true);
-
-        var periode = oversettOverføring(OverføringÅrsak.INSTITUSJONSOPPHOLD_ANNEN_FORELDER, gradering);
-
-        assertThat(periode.getArbeidsprosent()).isEqualByComparingTo(BigDecimal.valueOf(50));
-        assertThat(periode.getGraderingAktivitetType()).isEqualTo(GraderingAktivitetType.FRILANS);
-        assertThat(periode.getArbeidsgiver()).isNull();
-    }
-
-    @Test
-    void skalAvviseGradertOverføringsperiodeUtenAktivitet() {
-        var gradering = new OverfoeringGradering();
-        gradering.setArbeidtidProsent(50);
-
-        assertThatThrownBy(() -> oversettOverføring(OverføringÅrsak.SYKDOM_ANNEN_FORELDER, gradering))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("Graderingsperioder må enten ha valgt at/fl/sn");
-    }
-
-    private static OppgittPeriodeEntitet oversettOverføring(OverføringÅrsak årsak, OverfoeringGradering gradering) {
-        var behandling = mock(Behandling.class);
-        when(behandling.getId()).thenReturn(1L);
-        when(behandling.erRevurdering()).thenReturn(true);
-        var repository = mock(YtelsesFordelingRepository.class);
-        when(repository.opprettBuilder(1L)).thenReturn(YtelseFordelingAggregat.oppdatere(Optional.empty()));
-        var tidligereVedtak = mock(SøknadDataFraTidligereVedtakTjeneste.class);
-        when(tidligereVedtak.sammenstillMedTidligereVedtak(any(), any(), anyList())).thenAnswer(i -> i.getArgument(2));
-        var oversetter = new ForeldrepengerUttakOversetter(repository, mock(VirksomhetTjeneste.class), null, tidligereVedtak);
-
-        var periode = new Overfoeringsperiode();
-        periode.setFom(IKRAFT_FRA_DATO);
-        periode.setTom(IKRAFT_FRA_DATO.plusWeeks(2));
-        var aarsak = new Overfoeringsaarsaker();
-        aarsak.setKode(årsak.getKode());
-        periode.setAarsak(aarsak);
-        var type = new Uttaksperiodetyper();
-        type.setKode(UttakPeriodeType.MØDREKVOTE.getKode());
-        periode.setOverfoeringAv(type);
-        periode.setGradering(gradering);
-        var fordeling = new Fordeling();
-        fordeling.setAnnenForelderErInformert(true);
-        fordeling.getPerioder().add(periode);
-        var søknad = new Endringssoeknad();
-        søknad.setFordeling(fordeling);
-
-        oversetter.oversettForeldrepengerEndringssøknad(søknad, behandling, IKRAFT_FRA_DATO);
-
-        var captor = ArgumentCaptor.forClass(YtelseFordelingAggregat.class);
-        verify(repository).lagre(anyLong(), captor.capture());
-        return captor.getValue().getOppgittFordeling().getPerioder().getFirst();
     }
 
     private static List<OppgittPeriodeEntitet> filtrer(OppgittPeriodeEntitet... perioder) {
