@@ -37,6 +37,17 @@ class UttakHjemmelUtlederTest {
     }
 
     @Test
+    void gradert_overføring_ved_aleneomsorg_skal_ha_hjemler_for_kvote_aleneomsorg_og_gradering() {
+        var periode = new ForeldrepengerUttakPeriode.Builder()
+            .medTidsperiode(LocalDate.now(), LocalDate.now().plusWeeks(1))
+            .medResultatÅrsak(PeriodeResultatÅrsak.GRADERING_OVERFØRT_KVOTE_ALENEOMSORG)
+            .medGraderingInnvilget(true)
+            .build();
+
+        assertThat(UttakHjemmelUtleder.finnLovhjemler(periode)).containsExactlyInAnyOrder("14-12", "14-15", "14-16");
+    }
+
+    @Test
     void alle_årsaker_skal_ha_minst_en_lovhjemmel() {
         for (var årsak : Arrays.stream(PeriodeResultatÅrsak.values()).filter(å -> å != PeriodeResultatÅrsak.UKJENT).collect(Collectors.toSet())) {
             assertThat(UttakHjemmelUtleder.finnLovhjemler(årsak)).as("PeriodeResultatÅrsak.%s skal ha minst en lovhjemmel", årsak).isNotEmpty();

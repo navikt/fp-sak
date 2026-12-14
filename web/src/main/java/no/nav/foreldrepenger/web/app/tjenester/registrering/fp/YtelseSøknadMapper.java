@@ -45,6 +45,7 @@ import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Fordeling;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Gradering;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.LukketPeriodeMedVedlegg;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Oppholdsperiode;
+import no.nav.vedtak.felles.xml.soeknad.uttak.v3.OverfoeringGradering;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Overfoeringsperiode;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Utsettelsesperiode;
 import no.nav.vedtak.felles.xml.soeknad.uttak.v3.Uttaksperiode;
@@ -301,7 +302,26 @@ public class YtelseSøknadMapper implements SøknadMapper {
         årsak.setKodeverk(OverføringÅrsak.DISKRIMINATOR);
         overfoeringsperiode.setAarsak(årsak);
 
+        if (overføringsperiode.isSkalGraderes()) {
+            overfoeringsperiode.setGradering(mapOverføringGradering(overføringsperiode));
+        }
+
         return overfoeringsperiode;
+    }
+
+    private static OverfoeringGradering mapOverføringGradering(OverføringsperiodeDto dto) {
+        if (!dto.isErArbeidstaker() && !dto.isErFrilanser() && !dto.isErSelvstNæringsdrivende()) {
+            throw new IllegalArgumentException("Graderingsperioder må enten ha valgt at/fl/sn");
+        }
+        var gradering = new OverfoeringGradering();
+        if (dto.getArbeidsgiverIdentifikator() != null) {
+            gradering.setArbeidsgiver(mapArbeidsgiver(dto.getArbeidsgiverIdentifikator()));
+        }
+        gradering.setArbeidtidProsent(dto.getProsentandelArbeid().doubleValue());
+        gradering.setErArbeidstaker(dto.isErArbeidstaker());
+        gradering.setErFrilanser(dto.isErFrilanser());
+        gradering.setErSelvstNæringsdrivende(dto.isErSelvstNæringsdrivende());
+        return gradering;
     }
 
 }

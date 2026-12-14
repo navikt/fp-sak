@@ -29,6 +29,7 @@ import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.Avklart
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.MorsAktivitet;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.DokumentasjonVurdering;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.FordelingPeriodeKilde;
+import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.GraderingAktivitetType;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.OppgittFordelingEntitet;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.OppgittPeriodeBuilder;
 import no.nav.foreldrepenger.behandlingslager.behandling.ytelsefordeling.periode.UttakPeriodeType;
@@ -48,8 +49,10 @@ import no.nav.foreldrepenger.behandlingslager.uttak.fp.UttakResultatPeriodeAktiv
 import no.nav.foreldrepenger.behandlingslager.uttak.fp.UttakResultatPeriodeEntitet;
 import no.nav.foreldrepenger.behandlingslager.uttak.fp.UttakResultatPeriodeSøknadEntitet;
 import no.nav.foreldrepenger.behandlingslager.uttak.fp.UttakResultatPerioderEntitet;
+import no.nav.foreldrepenger.behandlingslager.virksomhet.Arbeidsgiver;
 import no.nav.foreldrepenger.dbstoette.CdiDbAwareTest;
 import no.nav.foreldrepenger.domene.ytelsefordeling.YtelseFordelingTjeneste;
+import no.nav.foreldrepenger.web.app.tjenester.behandling.uttak.dto.ArbeidsforholdDto;
 
 @CdiDbAwareTest
 class FaktaUttakFellesTjenesteTest {
@@ -335,6 +338,24 @@ class FaktaUttakFellesTjenesteTest {
 
         var lagretPerioder = ytelseFordelingTjeneste.hentAggregat(behandling.getId()).getGjeldendeFordeling().getPerioder();
         assertThat(lagretPerioder).hasSize(2);
+    }
+
+    @Test
+    void skal_mappe_gradering_på_overføring_for_alle_årsaker() {
+        for (var årsak : List.of(OverføringÅrsak.SYKDOM_ANNEN_FORELDER, OverføringÅrsak.INSTITUSJONSOPPHOLD_ANNEN_FORELDER,
+            OverføringÅrsak.ALENEOMSORG, OverføringÅrsak.IKKE_RETT_ANNEN_FORELDER)) {
+            var fom = LocalDate.now();
+            var overføringDto = new FaktaUttakPeriodeDto(fom, fom.plusWeeks(2), FEDREKVOTE, null, årsak, null,
+                BigDecimal.valueOf(40), ArbeidsforholdDto.ordinært("000000000"), null, false, null, SAKSBEHANDLER, null);
+
+            var periode = FaktaUttakFellesTjeneste.map(overføringDto, List.of());
+
+            assertThat(periode.getÅrsak()).isEqualTo(årsak);
+            assertThat(periode.getArbeidsprosent()).isEqualByComparingTo(BigDecimal.valueOf(40));
+            assertThat(periode.getGraderingAktivitetType()).isEqualTo(GraderingAktivitetType.ARBEID);
+            assertThat(periode.getArbeidsgiver()).isEqualTo(Arbeidsgiver.virksomhet("000000000"));
+            assertThat(periode.isGradert()).isTrue();
+        }
     }
 
     private static FaktaUttakPeriodeDto mødrekvote(LocalDate fom, LocalDate tom, FordelingPeriodeKilde kilde) {

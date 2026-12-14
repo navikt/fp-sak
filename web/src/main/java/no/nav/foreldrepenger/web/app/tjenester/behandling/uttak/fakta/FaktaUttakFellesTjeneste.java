@@ -169,7 +169,7 @@ class FaktaUttakFellesTjeneste {
         return TidligstMottattOppdaterer.oppdaterTidligstMottattDato(overstyrt, ansesMottattDato, gjeldendeFordelingAsList, forrigeUttak);
     }
 
-    private static OppgittPeriodeEntitet map(FaktaUttakPeriodeDto dto, List<OppgittPeriodeEntitet> gjeldende) {
+    static OppgittPeriodeEntitet map(FaktaUttakPeriodeDto dto, List<OppgittPeriodeEntitet> gjeldende) {
         var periodeIntervall = DatoIntervallEntitet.fraOgMedTilOgMed(dto.fom(), dto.tom());
         var gjeldendeSomOmslutter = gjeldendeSomOmslutter(periodeIntervall, gjeldende);
         var periodeKilde = dto.periodeKilde();
@@ -196,15 +196,22 @@ class FaktaUttakFellesTjeneste {
                 .medPeriodeType(null);
         } else if (dto.overføringÅrsak() != null) {
             builder = builder.medÅrsak(dto.overføringÅrsak());
+            if (erGradering(dto)) {
+                builder = medGradering(builder, dto);
+            }
         } else if (dto.oppholdÅrsak() != null) {
             builder = builder.medÅrsak(dto.oppholdÅrsak());
             builder = builder.medPeriodeType(UttakPeriodeType.UDEFINERT);
         } else if (erGradering(dto)) {
-            builder = builder.medArbeidsgiver(mapArbeidsgiver(dto.arbeidsforhold()))
-                .medGraderingAktivitetType(mapAktivitetType(dto.arbeidsforhold()))
-                .medArbeidsprosent(dto.arbeidstidsprosent());
+            builder = medGradering(builder, dto);
         }
         return builder.build();
+    }
+
+    private static OppgittPeriodeBuilder medGradering(OppgittPeriodeBuilder builder, FaktaUttakPeriodeDto dto) {
+        return builder.medArbeidsgiver(mapArbeidsgiver(dto.arbeidsforhold()))
+            .medGraderingAktivitetType(mapAktivitetType(dto.arbeidsforhold()))
+            .medArbeidsprosent(dto.arbeidstidsprosent());
     }
 
     private static boolean erGradering(FaktaUttakPeriodeDto dto) {
