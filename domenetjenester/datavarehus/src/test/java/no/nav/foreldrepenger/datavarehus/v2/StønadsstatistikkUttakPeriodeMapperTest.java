@@ -14,6 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.Month;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -97,7 +98,7 @@ class StønadsstatistikkUttakPeriodeMapperTest {
 
     @Test
     void skal_mappe_gradert_overføring_ved_aleneomsorg_som_uttak_med_overføring_og_gradering() {
-        var fom = LocalDate.of(2023, 12, 5);
+        var fom = LocalDate.of(2023, Month.DECEMBER, 5);
         var gradertAktivitet = new ForeldrepengerUttakPeriodeAktivitet.Builder()
             .medAktivitet(new ForeldrepengerUttakAktivitet(UttakArbeidType.FRILANS, null, null))
             .medArbeidsprosent(BigDecimal.valueOf(50))
@@ -125,7 +126,7 @@ class StønadsstatistikkUttakPeriodeMapperTest {
 
     @Test
     void skal_sette_rettighet_ved_innvilget_annen_parts_kvote_uten_søkt_overføring() {
-        var fom = LocalDate.of(2023, 12, 5);
+        var fom = LocalDate.of(2023, Month.DECEMBER, 5);
         var uttakPeriodeAktivitet = new ForeldrepengerUttakPeriodeAktivitet.Builder()
             .medAktivitet(new ForeldrepengerUttakAktivitet(UttakArbeidType.FRILANS, null, null))
             .medArbeidsprosent(BigDecimal.ZERO)
