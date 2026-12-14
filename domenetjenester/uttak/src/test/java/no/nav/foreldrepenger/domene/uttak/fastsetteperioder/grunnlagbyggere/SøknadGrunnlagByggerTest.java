@@ -2,6 +2,7 @@ package no.nav.foreldrepenger.domene.uttak.fastsetteperioder.grunnlagbyggere;
 
 import static no.nav.foreldrepenger.regler.uttak.fastsetteperiode.grunnlag.DokumentasjonVurdering.MORS_AKTIVITET_GODKJENT;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -78,7 +79,18 @@ class SøknadGrunnlagByggerTest {
         assertThat(periode.getGradertAktiviteter()).containsExactly(AktivitetIdentifikator.forFrilans());
     }
 
+    @Test
+    void feilerVedGradertOverføringUtenMatchendeAktivitet() {
+        assertThatThrownBy(() -> byggOverføring(OverføringÅrsak.SYKDOM_ANNEN_FORELDER, AktivitetStatus.SELVSTENDIG_NÆRINGSDRIVENDE))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("Forventer minst en gradert aktivitet");
+    }
+
     private Søknad byggOverføring(OverføringÅrsak årsak) {
+        return byggOverføring(årsak, AktivitetStatus.FRILANSER);
+    }
+
+    private Søknad byggOverføring(OverføringÅrsak årsak, AktivitetStatus beregningsgrunnlagStatus) {
         var repositoryProvider = new UttakRepositoryStubProvider();
         var søknadGrunnlagBygger = new SøknadGrunnlagBygger(repositoryProvider.getYtelsesFordelingRepository());
 
@@ -94,7 +106,7 @@ class SøknadGrunnlagByggerTest {
             .medFordeling(new OppgittFordelingEntitet(List.of(søknadsperiode), true))
             .lagre(repositoryProvider);
         var input = new UttakInput(BehandlingReferanse.fra(behandling), null, null, fpGrunnlag(fom))
-            .medBeregningsgrunnlagStatuser(Set.of(new BeregningsgrunnlagStatus(AktivitetStatus.FRILANSER)));
+            .medBeregningsgrunnlagStatuser(Set.of(new BeregningsgrunnlagStatus(beregningsgrunnlagStatus)));
         return søknadGrunnlagBygger.byggGrunnlag(input).build();
     }
 

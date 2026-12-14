@@ -96,6 +96,34 @@ class StønadsstatistikkUttakPeriodeMapperTest {
     }
 
     @Test
+    void skal_mappe_gradert_overføring_ved_aleneomsorg_som_uttak_med_overføring_og_gradering() {
+        var fom = LocalDate.of(2023, 12, 5);
+        var gradertAktivitet = new ForeldrepengerUttakPeriodeAktivitet.Builder()
+            .medAktivitet(new ForeldrepengerUttakAktivitet(UttakArbeidType.FRILANS, null, null))
+            .medArbeidsprosent(BigDecimal.valueOf(50))
+            .medUtbetalingsgrad(new Utbetalingsgrad(50))
+            .medTrekkonto(UttakPeriodeType.FEDREKVOTE)
+            .medSøktGraderingForAktivitetIPeriode(true)
+            .medTrekkdager(new Trekkdager(BigDecimal.valueOf(0.5)))
+            .build();
+        var uttakPeriode = new ForeldrepengerUttakPeriode.Builder()
+            .medTidsperiode(fom, fom)
+            .medSøktKonto(UttakPeriodeType.FEDREKVOTE)
+            .medOverføringÅrsak(OverføringÅrsak.ALENEOMSORG)
+            .medResultatType(PeriodeResultatType.INNVILGET)
+            .medResultatÅrsak(PeriodeResultatÅrsak.GRADERING_OVERFØRT_KVOTE_ALENEOMSORG)
+            .medGraderingInnvilget(true)
+            .medAktiviteter(List.of(gradertAktivitet))
+            .build();
+        var stønadsstatistikkUttakPeriode = mapUttakPeriode(MORA, BEGGE_RETT, uttakPeriode, "");
+
+        assertThat(stønadsstatistikkUttakPeriode.type()).isEqualTo(PeriodeType.UTTAK);
+        assertThat(stønadsstatistikkUttakPeriode.forklaring()).isEqualTo(Forklaring.OVERFØRING_ALENEOMSORG);
+        assertThat(stønadsstatistikkUttakPeriode.rettighetType()).isEqualTo(ALENEOMSORG);
+        assertThat(stønadsstatistikkUttakPeriode.gradering().arbeidsprosent()).isEqualByComparingTo(BigDecimal.valueOf(50));
+    }
+
+    @Test
     void skal_sette_rettighet_ved_innvilget_annen_parts_kvote_uten_søkt_overføring() {
         var fom = LocalDate.of(2023, 12, 5);
         var uttakPeriodeAktivitet = new ForeldrepengerUttakPeriodeAktivitet.Builder()
