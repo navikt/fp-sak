@@ -140,7 +140,7 @@ public class LosBehandlingDtoTjeneste {
             fpUttak,
             behandlingsegenskaper,
             null,
-            null);
+            behandling.getAnsvarligBeslutter());
     }
 
     private static Ytelse mapYtelse(Behandling behandling) {
