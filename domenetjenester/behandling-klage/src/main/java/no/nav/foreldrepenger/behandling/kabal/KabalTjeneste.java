@@ -82,7 +82,7 @@ public class KabalTjeneste {
         var dokumentReferanser = kabalDokumenter.finnDokumentReferanserForKlage(klageBehandling.getId(),
             klageBehandling.getSaksnummer(), resultat.getKlageResultat(), brukHjemmel);
         var request = TilKabalDto.klage(klageBehandling, sakenGjelder, fullmektig, enhet, dokumentReferanser,
-            klageMottattDato, List.of(brukHjemmel.getKabal()), resultat.getBegrunnelse());
+            klageMottattDato, List.of(brukHjemmel.getKabal()));
         kabalKlient.sendTilKabal(request);
     }
 

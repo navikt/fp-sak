@@ -39,7 +39,7 @@
         <abakus-kontrakt.version>2.4.1</abakus-kontrakt.version>
         <fpkalkulus.kontrakt.version>1.2.7</fpkalkulus.kontrakt.version>
         <!-- generelle verktøy -->
-        <felles.version>7.10.1</felles.version>
+        <felles.version>7.10.4</felles.version>
         <prosesstask.version>6.0.0</prosesstask.version>
         <!-- sonar -->
         <sonar.moduleKey>${project.artifactId}</sonar.moduleKey>
