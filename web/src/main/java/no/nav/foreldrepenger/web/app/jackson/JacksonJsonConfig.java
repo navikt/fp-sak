@@ -1,15 +1,11 @@
 package no.nav.foreldrepenger.web.app.jackson;
 
-import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.ext.ContextResolver;
-import jakarta.ws.rs.ext.Provider;
 
 import no.nav.foreldrepenger.web.app.tjenester.RestImplementationClasses;
 import no.nav.vedtak.mapper.json.DefaultJsonMapper;
 import tools.jackson.databind.json.JsonMapper;
 
-@Provider
-@ApplicationScoped
 public class JacksonJsonConfig implements ContextResolver<JsonMapper> {
 
     private static final JsonMapper JSON_MAPPER = createObjectMapper();
