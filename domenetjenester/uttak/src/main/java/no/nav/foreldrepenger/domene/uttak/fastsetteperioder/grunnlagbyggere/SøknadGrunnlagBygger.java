@@ -90,10 +90,15 @@ public class SøknadGrunnlagBygger {
         if (oppgittPeriode.isGradert()) {
             return byggGradertPeriode(oppgittPeriode, stønadskontotype, aktiviter);
         }
-        return OppgittPeriode.forVanligPeriode(stønadskontotype, oppgittPeriode.getFom(), oppgittPeriode.getTom(),
-            samtidigUttaksprosent(oppgittPeriode), oppgittPeriode.isFlerbarnsdager(), oppgittPeriode.getMottattDato(),
-            tidligstMottattDato(oppgittPeriode), UttakEnumMapper.map(oppgittPeriode.getMorsAktivitet()), mapMorsStillingsprosent(oppgittPeriode),
-            UttakEnumMapper.map(oppgittPeriode.getDokumentasjonVurdering()));
+        return OppgittPeriode.vanligPeriode(stønadskontotype, oppgittPeriode.getFom(), oppgittPeriode.getTom())
+            .medSamtidigUttaksprosent(samtidigUttaksprosent(oppgittPeriode))
+            .medFlerbarnsdager(oppgittPeriode.isFlerbarnsdager())
+            .medSenestMottattDato(oppgittPeriode.getMottattDato())
+            .medTidligstMottattDato(tidligstMottattDato(oppgittPeriode))
+            .medMorsAktivitet(UttakEnumMapper.map(oppgittPeriode.getMorsAktivitet()))
+            .medMorsStillingsprosent(mapMorsStillingsprosent(oppgittPeriode))
+            .medDokumentasjonVurdering(UttakEnumMapper.map(oppgittPeriode.getDokumentasjonVurdering()))
+            .build();
     }
 
     private static no.nav.foreldrepenger.regler.uttak.fastsetteperiode.grunnlag.MorsStillingsprosent mapMorsStillingsprosent(OppgittPeriodeEntitet oppgittPeriode) {
@@ -128,10 +133,16 @@ public class SøknadGrunnlagBygger {
             throw new IllegalStateException("Forventer minst en gradert aktivitet ved gradering i søknadsperioden");
         }
 
-        return OppgittPeriode.forGradering(stønadskontotype, oppgittPeriode.getFom(), oppgittPeriode.getTom(), oppgittPeriode.getArbeidsprosent(),
-            samtidigUttaksprosent(oppgittPeriode), oppgittPeriode.isFlerbarnsdager(), gradertAktivitet, oppgittPeriode.getMottattDato(),
-            tidligstMottattDato(oppgittPeriode), UttakEnumMapper.map(oppgittPeriode.getMorsAktivitet()),
-            mapMorsStillingsprosent(oppgittPeriode), UttakEnumMapper.map(oppgittPeriode.getDokumentasjonVurdering()));
+        return OppgittPeriode.vanligPeriode(stønadskontotype, oppgittPeriode.getFom(), oppgittPeriode.getTom())
+            .medGradering(oppgittPeriode.getArbeidsprosent(), gradertAktivitet)
+            .medSamtidigUttaksprosent(samtidigUttaksprosent(oppgittPeriode))
+            .medFlerbarnsdager(oppgittPeriode.isFlerbarnsdager())
+            .medSenestMottattDato(oppgittPeriode.getMottattDato())
+            .medTidligstMottattDato(tidligstMottattDato(oppgittPeriode))
+            .medMorsAktivitet(UttakEnumMapper.map(oppgittPeriode.getMorsAktivitet()))
+            .medMorsStillingsprosent(mapMorsStillingsprosent(oppgittPeriode))
+            .medDokumentasjonVurdering(UttakEnumMapper.map(oppgittPeriode.getDokumentasjonVurdering()))
+            .build();
     }
 
     private static Set<AktivitetIdentifikator> finnGraderteAktiviteter(OppgittPeriodeEntitet oppgittPeriode, Set<AktivitetIdentifikator> aktiviter) {
@@ -164,21 +175,30 @@ public class SøknadGrunnlagBygger {
             if (gradertAktivitet.isEmpty()) {
                 throw new IllegalStateException("Forventer minst en gradert aktivitet ved gradering i søknadsperioden");
             }
-            return OppgittPeriode.forGradertOverføring(stønadskontotype, oppgittPeriode.getFom(), oppgittPeriode.getTom(), overføringÅrsak,
-                oppgittPeriode.getArbeidsprosent(), gradertAktivitet, oppgittPeriode.getMottattDato(), tidligstMottattDato(oppgittPeriode),
-                UttakEnumMapper.map(oppgittPeriode.getDokumentasjonVurdering()));
+            return OppgittPeriode.overføring(stønadskontotype, oppgittPeriode.getFom(), oppgittPeriode.getTom(), overføringÅrsak)
+                .medGradering(oppgittPeriode.getArbeidsprosent(), gradertAktivitet)
+                .medSenestMottattDato(oppgittPeriode.getMottattDato())
+                .medTidligstMottattDato(tidligstMottattDato(oppgittPeriode))
+                .medDokumentasjonVurdering(UttakEnumMapper.map(oppgittPeriode.getDokumentasjonVurdering()))
+                .build();
         }
 
-        return OppgittPeriode.forOverføring(stønadskontotype, oppgittPeriode.getFom(), oppgittPeriode.getTom(), overføringÅrsak,
-            oppgittPeriode.getMottattDato(), tidligstMottattDato(oppgittPeriode), UttakEnumMapper.map(oppgittPeriode.getDokumentasjonVurdering()));
+        return OppgittPeriode.overføring(stønadskontotype, oppgittPeriode.getFom(), oppgittPeriode.getTom(), overføringÅrsak)
+            .medSenestMottattDato(oppgittPeriode.getMottattDato())
+            .medTidligstMottattDato(tidligstMottattDato(oppgittPeriode))
+            .medDokumentasjonVurdering(UttakEnumMapper.map(oppgittPeriode.getDokumentasjonVurdering()))
+            .build();
     }
 
     private static OppgittPeriode byggUtsettelseperiode(OppgittPeriodeEntitet oppgittPeriode) {
         var utsettelseÅrsak = UttakEnumMapper.map((UtsettelseÅrsak) oppgittPeriode.getÅrsak());
 
-        return OppgittPeriode.forUtsettelse(oppgittPeriode.getFom(), oppgittPeriode.getTom(), utsettelseÅrsak, oppgittPeriode.getMottattDato(),
-            tidligstMottattDato(oppgittPeriode), UttakEnumMapper.map(oppgittPeriode.getMorsAktivitet()),
-            UttakEnumMapper.map(oppgittPeriode.getDokumentasjonVurdering()));
+        return OppgittPeriode.utsettelse(oppgittPeriode.getFom(), oppgittPeriode.getTom(), utsettelseÅrsak)
+            .medSenestMottattDato(oppgittPeriode.getMottattDato())
+            .medTidligstMottattDato(tidligstMottattDato(oppgittPeriode))
+            .medMorsAktivitet(UttakEnumMapper.map(oppgittPeriode.getMorsAktivitet()))
+            .medDokumentasjonVurdering(UttakEnumMapper.map(oppgittPeriode.getDokumentasjonVurdering()))
+            .build();
     }
 
     private static OppgittPeriode byggTilOppholdPeriode(OppgittPeriodeEntitet oppgittPeriode) {
@@ -186,8 +206,10 @@ public class SøknadGrunnlagBygger {
             var årsak = oppgittPeriode.getÅrsak();
             var oppholdÅrsak = (OppholdÅrsak) årsak;
             var mappedÅrsak = UttakEnumMapper.map(oppholdÅrsak);
-            return OppgittPeriode.forOpphold(oppgittPeriode.getFom(), oppgittPeriode.getTom(), mappedÅrsak, oppgittPeriode.getMottattDato(),
-                tidligstMottattDato(oppgittPeriode));
+            return OppgittPeriode.opphold(oppgittPeriode.getFom(), oppgittPeriode.getTom(), mappedÅrsak)
+                .medSenestMottattDato(oppgittPeriode.getMottattDato())
+                .medTidligstMottattDato(tidligstMottattDato(oppgittPeriode))
+                .build();
         }
         throw new IllegalArgumentException("Ikke-støttet årsakstype: " + oppgittPeriode.getÅrsak());
     }

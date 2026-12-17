@@ -86,8 +86,10 @@ class FastsettePerioderRegelResultatKonvertererTest {
         var aktivitet = new UttakPeriodeAktivitet(
             AktivitetIdentifikator.forArbeid(new Orgnummer(arbeidsgiver.getIdentifikator()), null), Utbetalingsgrad.TEN,
             Trekkdager.ZERO, false);
-        var uttakOppgittPeriode = OppgittPeriode.forUtsettelse(periodeFom, periodeTom,
-            UtsettelseÅrsak.ARBEID, periodeFom, periodeFom, null, null);
+        var uttakOppgittPeriode = OppgittPeriode.utsettelse(periodeFom, periodeTom, UtsettelseÅrsak.ARBEID)
+            .medSenestMottattDato(periodeFom)
+            .medTidligstMottattDato(periodeFom)
+            .build();
         var uttakPeriode = new UttakPeriode(uttakOppgittPeriode, Perioderesultattype.INNVILGET, null,
             InnvilgetÅrsak.UTSETTELSE_GYLDIG_PGA_100_PROSENT_ARBEID, null, Set.of(aktivitet), SamtidigUttaksprosent.ZERO, Stønadskontotype.MØDREKVOTE);
         var fastsetteResultat = List.of(new FastsettePeriodeResultat(uttakPeriode, null, null, null));
