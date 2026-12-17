@@ -25,6 +25,7 @@ import no.nav.foreldrepenger.behandlingslager.behandling.BehandlingStatus;
 import no.nav.foreldrepenger.behandlingslager.behandling.BehandlingType;
 import no.nav.foreldrepenger.behandlingslager.behandling.historikk.Historikkinnslag;
 import no.nav.foreldrepenger.behandlingslager.behandling.historikk.HistorikkinnslagLinje;
+import no.nav.foreldrepenger.behandlingslager.behandling.historikk.HistorikkinnslagLinjeType;
 import no.nav.foreldrepenger.behandlingslager.behandling.historikk.HistorikkinnslagRepository;
 import no.nav.foreldrepenger.behandlingslager.behandling.personopplysning.RelasjonsRolleType;
 import no.nav.foreldrepenger.behandlingslager.behandling.skjermlenke.SkjermlenkeType;
@@ -39,10 +40,10 @@ import no.nav.foreldrepenger.domene.arbeidsforhold.InntektArbeidYtelseTjeneste;
 import no.nav.foreldrepenger.domene.iay.modell.ArbeidsforholdOverstyringBuilder;
 import no.nav.foreldrepenger.domene.iay.modell.InntektArbeidYtelseGrunnlag;
 import no.nav.foreldrepenger.domene.iay.modell.InntektArbeidYtelseGrunnlagBuilder;
+import no.nav.foreldrepenger.domene.modell.kodeverk.RefusjonUtfallÅrsak;
 import no.nav.foreldrepenger.domene.typer.AktørId;
 import no.nav.foreldrepenger.domene.typer.InternArbeidsforholdRef;
 import no.nav.foreldrepenger.domene.typer.Saksnummer;
-import no.nav.folketrygdloven.kalkulus.kodeverk.RefusjonUtfallÅrsak;
 import no.nav.vedtak.konfig.Tid;
 
 class RefusjonOverstyringHistorikkTjenesteTest {
@@ -78,15 +79,18 @@ class RefusjonOverstyringHistorikkTjenesteTest {
         var overstyringer = List.of(
             new RefusjonOverstyrtAndelEndring(arbeidsgiver1, ARBEIDSFORHOLD_REF_1, List.of(
                 new RefusjonOverstyrtPeriode(FOM, LocalDate.of(2024, 3, 31),
-                    REFUSJON_PR_MND, RefusjonUtfallÅrsak.AVTALT_MED_ARBEIDSGIVER),
-                new RefusjonOverstyrtPeriode(LocalDate.of(2024, 4, 1), LocalDate.of(2024, 12, 31),
-                    BigDecimal.valueOf(9800), null))),
+                    REFUSJON_PR_MND, RefusjonUtfallÅrsak.UTMELDT),
+                new RefusjonOverstyrtPeriode(LocalDate.of(2024, 4, 1), Tid.TIDENES_ENDE,
+                    new BigDecimal("0.00"), RefusjonUtfallÅrsak.UTMELDT))),
             new RefusjonOverstyrtAndelEndring(arbeidsgiver2, InternArbeidsforholdRef.nullRef(), List.of(
                 new RefusjonOverstyrtPeriode(LocalDate.of(2024, 2, 1), LocalDate.of(2024, 12, 31),
-                    BigDecimal.valueOf(4300), null))),
+                    BigDecimal.valueOf(4300), null),
+                new RefusjonOverstyrtPeriode(LocalDate.of(2025, 1, 1), Tid.TIDENES_ENDE,
+                    BigDecimal.ZERO, RefusjonUtfallÅrsak.UTMELDT))),
             new RefusjonOverstyrtAndelEndring(arbeidsgiver1, ARBEIDSFORHOLD_REF_2, List.of(
-                new RefusjonOverstyrtPeriode(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 6, 30),
-                    BigDecimal.valueOf(7200), null))));
+                new RefusjonOverstyrtPeriode(FOM, LocalDate.of(2025, 6, 30), REFUSJON_PR_MND, null),
+                new RefusjonOverstyrtPeriode(LocalDate.of(2025, 7, 1), Tid.TIDENES_ENDE,
+                    BigDecimal.ZERO, RefusjonUtfallÅrsak.UTMELDT))));
         var oppdatering = new OppdaterBeregningsgrunnlagResultat(null, null, null, null, List.of(),
             new OverstyrtRefusjonEndring(overstyringer));
 
@@ -100,15 +104,22 @@ class RefusjonOverstyringHistorikkTjenesteTest {
         assertThat(historikkinnslag.getSkjermlenke()).isEqualTo(SkjermlenkeType.FAKTA_OM_REFUSJON);
         var tekster = historikkinnslag.getLinjer().stream().map(HistorikkinnslagLinje::getTekst).toList();
         assertThat(tekster).containsExactly(
+            "__Overstyrt fakta om refusjon__.",
+            null,
             "__Arbeidsgiver 1 (889640782) - arbeidsforhold ..." + sisteFireTegn(ARBEIDSFORHOLD_REF_1) + "__.",
-            "Refusjon gjelder fra __01.01.2024__ til __31.03.2024__ med __12 500 kr__ per måned. "
-                + "Årsak til overstyring: __Avtalt med arbeidsgiver__.",
-            "Refusjon gjelder fra __01.04.2024__ til __31.12.2024__ med __9 800 kr__ per måned.",
+            "Refusjon opphører fra og med __01.04.2024__ (Utmeldt).",
+            null,
             "__Arbeidsgiver 2 (311343483)__.",
-            "Refusjon gjelder fra __01.02.2024__ til __31.12.2024__ med __4 300 kr__ per måned.",
+            "Refusjon opphører fra og med __01.01.2025__ (Utmeldt).",
+            null,
             "__Arbeidsgiver 1 (889640782) - arbeidsforhold ..." + sisteFireTegn(ARBEIDSFORHOLD_REF_2) + "__.",
-            "Refusjon gjelder fra __01.01.2025__ til __30.06.2025__ med __7 200 kr__ per måned.",
+            "Refusjon opphører fra og med __01.07.2025__ (Utmeldt).",
+            null,
             "Saksbehandlerens begrunnelse.");
+        assertThat(historikkinnslag.getLinjer())
+            .filteredOn(linje -> linje.getType() == HistorikkinnslagLinjeType.LINJESKIFT)
+            .extracting(HistorikkinnslagLinje::getSekvensNr)
+            .containsExactly(1, 4, 7, 10);
     }
 
     @Test
@@ -130,7 +141,7 @@ class RefusjonOverstyringHistorikkTjenesteTest {
             .thenReturn("Manuell arbeidsgiver 1");
         when(arbeidsgiverHistorikkinnslag.lagTekstForArbeidsgiver(arbeidsgiver, List.of(overstyring2)))
             .thenReturn("Manuell arbeidsgiver 2");
-        var periode = new RefusjonOverstyrtPeriode(FOM, Tid.TIDENES_ENDE, REFUSJON_PR_MND, null);
+        var periode = new RefusjonOverstyrtPeriode(FOM, Tid.TIDENES_ENDE, BigDecimal.ZERO, RefusjonUtfallÅrsak.UTMELDT);
         var oppdatering = new OppdaterBeregningsgrunnlagResultat(null, null, null, null, List.of(),
             new OverstyrtRefusjonEndring(List.of(
                 new RefusjonOverstyrtAndelEndring(arbeidsgiver, ARBEIDSFORHOLD_REF_1, List.of(periode)),
@@ -141,29 +152,14 @@ class RefusjonOverstyringHistorikkTjenesteTest {
         var captor = ArgumentCaptor.forClass(Historikkinnslag.class);
         verify(historikkinnslagRepository).lagre(captor.capture());
         assertThat(captor.getValue().getLinjer().stream().map(HistorikkinnslagLinje::getTekst)).containsExactly(
+            "__Overstyrt fakta om refusjon__.",
+            null,
             "__Manuell arbeidsgiver 1 - arbeidsforhold ..." + sisteFireTegn(ARBEIDSFORHOLD_REF_1) + "__.",
-            "Refusjon gjelder fra __01.01.2024__ med __12 500 kr__ per måned.",
+            "Refusjon opphører fra og med __01.01.2024__ (Utmeldt).",
+            null,
             "__Manuell arbeidsgiver 2 - arbeidsforhold ..." + sisteFireTegn(ARBEIDSFORHOLD_REF_2) + "__.",
-            "Refusjon gjelder fra __01.01.2024__ med __12 500 kr__ per måned.",
-            "Begrunnelse.");
-    }
-
-    @Test
-    void utelater_til_dato_for_åpne_perioder() {
-        var periode = new RefusjonOverstyrtPeriode(FOM, Tid.TIDENES_ENDE, REFUSJON_PR_MND, null);
-        var andel = new RefusjonOverstyrtAndelEndring(arbeidsgiver1, ARBEIDSFORHOLD_REF_1, List.of(periode));
-        var oppdatering = new OppdaterBeregningsgrunnlagResultat(null, null, null, null, List.of(),
-            new OverstyrtRefusjonEndring(List.of(andel)));
-        when(inntektArbeidYtelseTjeneste.hentGrunnlag(anyLong()))
-            .thenReturn(InntektArbeidYtelseGrunnlagBuilder.nytt().build());
-
-        tjeneste.lagHistorikk(BEHANDLING_REFERANSE, oppdatering, "Begrunnelse");
-
-        var captor = ArgumentCaptor.forClass(Historikkinnslag.class);
-        verify(historikkinnslagRepository).lagre(captor.capture());
-        assertThat(captor.getValue().getLinjer().stream().map(HistorikkinnslagLinje::getTekst)).containsExactly(
-            "__Arbeidsgiver 1 (889640782) - arbeidsforhold ..." + sisteFireTegn(ARBEIDSFORHOLD_REF_1) + "__.",
-            "Refusjon gjelder fra __01.01.2024__ med __12 500 kr__ per måned.",
+            "Refusjon opphører fra og med __01.01.2024__ (Utmeldt).",
+            null,
             "Begrunnelse.");
     }
 

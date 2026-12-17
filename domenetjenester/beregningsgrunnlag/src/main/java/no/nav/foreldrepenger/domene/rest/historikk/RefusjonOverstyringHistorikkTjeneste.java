@@ -1,6 +1,6 @@
 package no.nav.foreldrepenger.domene.rest.historikk;
 
-import static no.nav.foreldrepenger.behandlingslager.behandling.historikk.HistorikkinnslagLinjeBuilder.format;
+import static no.nav.foreldrepenger.behandlingslager.behandling.historikk.HistorikkinnslagLinjeBuilder.LINJESKIFT;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -10,7 +10,6 @@ import jakarta.inject.Inject;
 
 import no.nav.foreldrepenger.behandling.BehandlingReferanse;
 import no.nav.foreldrepenger.behandlingslager.behandling.historikk.HistorikkAktør;
-import no.nav.foreldrepenger.behandlingslager.behandling.historikk.HistorikkBeløp;
 import no.nav.foreldrepenger.behandlingslager.behandling.historikk.Historikkinnslag;
 import no.nav.foreldrepenger.behandlingslager.behandling.historikk.HistorikkinnslagLinjeBuilder;
 import no.nav.foreldrepenger.behandlingslager.behandling.historikk.HistorikkinnslagRepository;
@@ -57,6 +56,7 @@ public class RefusjonOverstyringHistorikkTjeneste {
             .medBehandlingId(behandlingReferanse.behandlingId())
             .medTittel(SkjermlenkeType.FAKTA_OM_REFUSJON)
             .medLinjer(linjer)
+            .addLinje(LINJESKIFT)
             .addLinje(begrunnelse)
             .build();
         historikkinnslagRepository.lagre(historikkinnslag);
@@ -70,9 +70,15 @@ public class RefusjonOverstyringHistorikkTjeneste {
 
         var arbeidsforholdOverstyringer = inntektArbeidYtelseTjeneste.hentGrunnlag(behandlingId).getArbeidsforholdOverstyringer();
         var linjer = new ArrayList<HistorikkinnslagLinjeBuilder>();
+        linjer.add(new HistorikkinnslagLinjeBuilder().bold("Overstyrt fakta om refusjon"));
         for (var andel : endringer) {
+            linjer.add(LINJESKIFT);
             linjer.add(new HistorikkinnslagLinjeBuilder().bold(lagArbeidsgiverOverskrift(andel, arbeidsforholdOverstyringer)));
-            andel.refusjonsperioder().forEach(periode -> linjer.add(lagRefusjonsperiodeLinje(periode)));
+            var opphørsperiode = andel.refusjonsperioder().stream()
+                .filter(periode -> periode.refusjonPrMnd().signum() == 0 && Tid.TIDENES_ENDE.equals(periode.tom()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Mangler opphørsperiode for overstyrt refusjon"));
+            linjer.add(lagOpphørslinje(opphørsperiode));
         }
         return linjer;
     }
@@ -90,14 +96,10 @@ public class RefusjonOverstyringHistorikkTjeneste {
         return arbeidsgiverTekst + " - arbeidsforhold ..." + referanse.substring(referanse.length() - 4);
     }
 
-    private HistorikkinnslagLinjeBuilder lagRefusjonsperiodeLinje(RefusjonOverstyrtPeriode periode) {
-        var linje = new HistorikkinnslagLinjeBuilder().tekst("Refusjon gjelder fra").bold(periode.fom());
-        if (!Tid.TIDENES_ENDE.equals(periode.tom())) {
-            linje.tekst("til").bold(periode.tom());
-        }
-        linje.tekst("med").bold(format(HistorikkBeløp.of(periode.refusjonPrMnd()))).tekst("per måned.");
+    private HistorikkinnslagLinjeBuilder lagOpphørslinje(RefusjonOverstyrtPeriode periode) {
+        var linje = new HistorikkinnslagLinjeBuilder().tekst("Refusjon opphører fra og med").bold(periode.fom());
         if (periode.utfallÅrsak() != null) {
-            linje.tekst("Årsak til overstyring:").bold(periode.utfallÅrsak().getNavn());
+            linje.tekst("(" + periode.utfallÅrsak().getNavn() + ")");
         }
         return linje;
     }
