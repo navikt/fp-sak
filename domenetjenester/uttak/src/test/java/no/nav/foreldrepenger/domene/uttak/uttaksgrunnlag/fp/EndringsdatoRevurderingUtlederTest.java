@@ -581,6 +581,22 @@ class EndringsdatoRevurderingUtlederTest {
     }
 
     @Test
+    void skal_utlede_at_endringsdato_er_første_uttaksdato_fra_forrige_søknad_når_manuell_revurdering_og_uttaksresultat_uten_perioder() {
+        // Arrange
+        var revurdering = testUtil.opprettRevurdering(AKTØR_ID_MOR, RE_HENDELSE_FØDSEL, List.of(),
+            new OppgittFordelingEntitet(List.of(), true));
+        var input = lagInput(revurdering)
+            .medBehandlingÅrsaker(Set.of(RE_HENDELSE_FØDSEL))
+            .medBehandlingManueltOpprettet(true);
+
+        // Act
+        var endringsdato = utleder.utledEndringsdato(input);
+
+        // Assert
+        assertThat(endringsdato).isEqualTo(FØRSTE_UTTAKSDATO_GJELDENDE_VEDTAK);
+    }
+
+    @Test
     void skal_utlede_at_endringsdato_er_første_dato_i_vedtak_hvis_endringssøknad_men_beregningsandel_er_fjernet() {
         var fomOpprinneligUttak = FØDSELSDATO;
         var opprinneligPeriode = new UttakResultatPeriodeEntitet.Builder(fomOpprinneligUttak,

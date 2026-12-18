@@ -240,7 +240,11 @@ public class EndringsdatoRevurderingUtleder {
     }
 
     private boolean forrigeBehandlingHarUttaksresultat(BehandlingReferanse revurdering) {
-        return fpUttakRepository.hentUttakResultatHvisEksisterer(finnForrigeBehandling(revurdering)).isPresent();
+        return fpUttakRepository.hentUttakResultatHvisEksisterer(finnForrigeBehandling(revurdering))
+            .map(UttakResultatEntitet::getGjeldendePerioder)
+            .map(UttakResultatPerioderEntitet::getPerioder)
+            .filter(perioder -> !perioder.isEmpty())
+            .isPresent();
     }
 
     private boolean fødselHarSkjeddSidenForrigeBehandling(ForeldrepengerGrunnlag fpGrunnlag) {
