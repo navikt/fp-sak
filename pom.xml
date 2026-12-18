@@ -37,7 +37,7 @@
         <!-- kontrakter -->
         <fp-kontrakter.version>9.4.42</fp-kontrakter.version>
         <abakus-kontrakt.version>2.4.1</abakus-kontrakt.version>
-        <fpkalkulus.kontrakt.version>1.2.7</fpkalkulus.kontrakt.version>
+        <fpkalkulus.kontrakt.version>1.2.8</fpkalkulus.kontrakt.version>
         <!-- generelle verktøy -->
         <felles.version>7.10.5</felles.version>
         <prosesstask.version>6.0.0</prosesstask.version>
