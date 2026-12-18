@@ -55,9 +55,9 @@ public class PersonBasisTjeneste {
         var person = pdlKlient.hentPerson(ytelseType, query, projection);
 
         if (PersonMappers.manglerIdentifikator(person)) {
-            var falskIdent = pdlKlient.sjekkUtenIdentifikatorFalskIdentitet(aktørId);
+            var falskIdent = pdlKlient.sjekkUtenIdentifikatorFalskIdentitet(aktørId, personIdent);
             if (falskIdent != null) {
-                return new PersoninfoVisning(aktørId, personIdent, "FalskId: " + falskIdent.navn(), Diskresjonskode.UDEFINERT);
+                return new PersoninfoVisning(aktørId, falskIdent.personIdent(), "FalskId: " + falskIdent.navn(), Diskresjonskode.UDEFINERT);
             }
         }
 
@@ -78,10 +78,10 @@ public class PersonBasisTjeneste {
         var person = pdlKlient.hentPerson(ytelseType, query, projection);
 
         if (PersonMappers.manglerIdentifikator(person)) {
-            var falskIdent = pdlKlient.sjekkUtenIdentifikatorFalskIdentitet(aktørId);
+            var falskIdent = pdlKlient.sjekkUtenIdentifikatorFalskIdentitet(aktørId, personIdent);
             if (falskIdent != null) {
                 var brukFødselsdato = Optional.ofNullable(falskIdent.fødselsdato()).orElse(DUMMY_VOKSEN_FØDT);
-                return new PersoninfoBasis(aktørId, personIdent, "FalskId: " + falskIdent.navn(), brukFødselsdato, null,
+                return new PersoninfoBasis(aktørId, falskIdent.personIdent(), "FalskId: " + falskIdent.navn(), brukFødselsdato, null,
                     falskIdent.kjønn(), Diskresjonskode.UDEFINERT);
             }
         }
