@@ -127,7 +127,7 @@ public class PersoninfoTjeneste {
 
 
         if (PersonMappers.manglerIdentifikator(person)) {
-            var falskIdent = pdlKlient.sjekkUtenIdentifikatorFalskIdentitet(aktørId);
+            var falskIdent = pdlKlient.sjekkUtenIdentifikatorFalskIdentitet(aktørId, personIdent);
             if (falskIdent != null) {
                 if (!inkluderOpphørte) {
                     return null;
@@ -142,7 +142,7 @@ public class PersoninfoTjeneste {
                 if (statsborgerskap.isEmpty()) {
                     statsborgerskap = List.of(new StatsborgerskapPeriode(Gyldighetsperiode.innenfor(brukFødselsdato, null), falskIdent.statsborgerskap()));
                 }
-                return new Personinfo.Builder().medAktørId(aktørId).medPersonIdent(personIdent)
+                return new Personinfo.Builder().medAktørId(aktørId).medPersonIdent(falskIdent.personIdent())
                     .medNavn(falskIdent.navn())
                     .medFødselsdato(brukFødselsdato)
                     .medNavBrukerKjønn(falskIdent.kjønn())

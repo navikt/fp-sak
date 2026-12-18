@@ -4,6 +4,7 @@ package no.nav.foreldrepenger.domene.person.pdl;
 import static java.net.HttpURLConnection.HTTP_NOT_FOUND;
 
 import java.net.SocketTimeoutException;
+import java.util.Optional;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -17,6 +18,7 @@ import no.nav.foreldrepenger.behandlingslager.aktør.PersonstatusType;
 import no.nav.foreldrepenger.behandlingslager.fagsak.FagsakYtelseType;
 import no.nav.foreldrepenger.behandlingslager.geografisk.Landkoder;
 import no.nav.foreldrepenger.domene.typer.AktørId;
+import no.nav.foreldrepenger.domene.typer.PersonIdent;
 import no.nav.pdl.HentPersonQueryRequest;
 import no.nav.pdl.Person;
 import no.nav.pdl.PersonResponseProjection;
@@ -75,11 +77,16 @@ public class PdlKlientLogCause {
         }
     }
 
-    public PersoninfoFalskIdentitet sjekkUtenIdentifikatorFalskIdentitet(AktørId aktørId) {
+    public PersoninfoFalskIdentitet sjekkUtenIdentifikatorFalskIdentitet(AktørId aktørId, PersonIdent personIdent) {
         return FalskIdentitet.finnFalskIdentitet(aktørId.getId(), pdlKlient)
-            .map(pi -> new PersoninfoFalskIdentitet(pi.navn(), pi.fødselsdato(),
-                LokalPersonMapper.mapKjønn(pi.kjønn()), mapStatsborgerskap(pi), PersonstatusType.UTPE))
+            .map(pi -> new PersoninfoFalskIdentitet(mapPersonIdent(pi.rettIdent(), personIdent),
+                pi.navn(), pi.fødselsdato(), LokalPersonMapper.mapKjønn(pi.kjønn()),
+                mapStatsborgerskap(pi), PersonstatusType.UTPE))
             .orElse(null);
+    }
+
+    private static PersonIdent mapPersonIdent(String rettIdent, PersonIdent personIdent) {
+        return Optional.ofNullable(rettIdent).map(PersonIdent::new).orElse(personIdent);
     }
 
     private static Landkoder mapStatsborgerskap(FalskIdentitet.Informasjon pi) {
